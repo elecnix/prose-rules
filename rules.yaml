@@ -445,7 +445,7 @@ rules:
     title: Write what happens now
     levels: [sentence]
     aims: Describe behaviour in the present tense, because a description is true while the code runs, not at some future moment.
-    test: Look for will, would and is going to, then move the verb to the present.
+    test: In a sentence about what the software does, look for will, would and is going to, then move the verb to the present. A report of something that already happened, such as a test run or a CI failure, keeps the past tense.
     source:
       - id: asd-ste100
         clause: writing rules, use only the simple tenses
