@@ -1,0 +1,217 @@
+# Prose rules, with a bad version and a better version for each.
+#
+# Every rule carries:
+#   id           a stable name to cite in a review
+#   title        the rule in one line
+#   aims         what the rule is trying to achieve
+#   test         how to catch a violation while drafting
+#   examples     one or more pairs: bad, better, and why the second is better
+#
+# The better version is an improvement, not the best version. Several rules
+# trade against each other, so a better version here can still be improved by
+# another rule at another scale.
+#
+# All examples are invented, with invented names and values.
+
+version: 1
+title: Prose rules for writing about software behaviour
+
+rules:
+  - id: ownership
+    title: Put the property on the thing that can hold it
+    aims: Give each property to the entity that can hold it, so the reader never has to move it mid-sentence.
+    test: Name the record, route or event that makes each noun-verb pair true.
+    examples:
+      - bad: "A pause is stored when the plan is paused."
+        better: "A pause is stored on the customer's row when staff pause that customer."
+        why: A plan has no paused state, so the first version hangs the property on a thing that cannot hold it.
+      - bad: "The reminder sends the customer, and the customer is late."
+        better: "The worker sends the reminder, and the customer pays late."
+
+  - id: real-nouns
+    title: Keep a verb out of a noun slot
+    aims: Use a verb as a noun only when English already has that noun, because a verb in a noun slot costs the reader a re-parse.
+    test: Look for a determiner directly before a bare verb stem.
+    examples:
+      - bad: "A disable ends billing at the end of the paid month."
+        better: "Disabling a customer ends billing at the end of the paid month."
+      - bad: "The retry is skipped while a purchase waits."
+        better: "The worker skips the retry while a purchase waits."
+
+  - id: native-vocabulary
+    title: Use the word the system uses
+    aims: Use the name the code and the docs already use, so a reader can check the sentence instead of translating it.
+    test: Check each content word against a field, a route, an event or a glossary entry.
+    examples:
+      - bad: "The price change is written to the payment provider."
+        better: "The plan move is written to the payment provider."
+      - bad: "The gateway stores the credentials."
+        better: "The billing service stores the API keys."
+
+  - id: define-before-use
+    title: Let a term appear only after the reader has met it
+    aims: Introduce a term where it first appears, because a reader who meets an unexplained noun gives up or guesses.
+    test: Ask whether a reader could reasonably ask what a word means at the point it appears.
+    examples:
+      - bad: "The run reads the snapshot before it writes."
+        better: "The run reads the snapshot, a copy of the table taken after the last export, before it writes."
+      - bad: "The sync lifts the end."
+        better: "The sync removes the end date, so the subscription renews again."
+
+  - id: name-the-actor
+    title: Say who does it
+    aims: Name the actor, because a passive clause leaves the reader unable to tell whether a person, a service or a timer did the work.
+    test: Point at the noun that performs the verb.
+    examples:
+      - bad: "Requests are retried three times."
+        better: "The worker retries a failed request three times."
+      - bad: "The end date is cleared when the customer is re-enabled."
+        better: "The billing service clears the end date when staff re-enable the customer."
+
+  - id: verb-not-cleft
+    title: Say what the thing does, not what it is that does it
+    aims: Keep a plain subject and verb, because a cleft turns a claim into a definition and hides the actor.
+    test: Search the draft for "is what" and write the verb instead.
+    examples:
+      - bad: "The lease is what stops two runs writing at once."
+        better: "The lease stops two runs writing at once."
+      - bad: "The record's lifetime is what keeps a cancelled customer from being charged."
+        better: "The record keeps the billing service from charging a customer who has cancelled."
+
+  - id: verb-keeps-its-operand
+    title: Give every verb of change its thing and its place
+    aims: Answer where, on what and with what, because a verb of change with no operand describes an operation the reader has to guess at.
+    test: Ask the verb its question, and check that the sentence answers it.
+    examples:
+      - bad: "The worker removes the stale entry when the row matches."
+        better: "The worker removes the stale entry from the cache when the row matches the cache key."
+      - bad: "The service clears the end in two writes."
+        better: "The service clears the end date with one setting on the subscription, or with two writes on a linked schedule."
+
+  - id: one-sentence-per-branch
+    title: Split two cases that operate on different things
+    aims: Write one sentence per case, because a single sentence over both needs a word that points at whichever applies, and that word has two candidates by construction.
+    test: Write the summary sentence for both branches and count the candidates its pronoun has.
+    examples:
+      - bad: "If the job is on the queue or in the batch file, the worker drops it from there."
+        better: "If the job is on the queue, the worker removes it from the queue. If the job is in the batch file, the worker rewrites the file without it."
+      - bad: "The worker clears the end, on the subscription or on the schedule, wherever it sits."
+        better: "If the end is on the subscription, the worker clears the date with one setting. If the end is on the schedule, the worker writes `end_behavior=release` and then detaches the schedule."
+
+  - id: event-order
+    title: Order the clauses the way the events run
+    aims: Let the sentence's order match the order of events, so a reader can use it to predict the diagram or the steps below.
+    test: Compare the order of the verbs with the order of the timeline.
+    examples:
+      - bad: "The count is checked after the export, and the export starts at noon."
+        better: "At noon the export starts. Afterwards the worker checks the count."
+      - bad: "The row is written after the provider is called, and the call comes first."
+        better: "The worker writes the row, then calls the provider."
+
+  - id: abstraction-level
+    title: Pick the verb that is true of every case covered
+    aims: Choose a level that neither names one case and misleads about the rest, nor names them all and buries the point.
+    test: List the mechanisms the sentence covers and check the verb against the list.
+    examples:
+      - bad: "The worker handles the change."
+        better: "The worker deletes expired rows, then rewrites the index."
+      - bad: "The service writes the subscription, its schedule, the end date and the pending mark."
+        better: "The service writes the subscription from the tenant's row."
+
+  - id: compression-shares-never-drops
+    title: Compress by sharing a subject, never by dropping one
+    aims: Keep the compression free, so every elided word can be restored one way only.
+    test: Restore the elided words. Two possible restorations mean the compression is the defect.
+    examples:
+      - bad: "Writes the row, then reads back, then verifies."
+        better: "The worker writes the row, reads it back and verifies it."
+      - bad: "Written before the call, so a timeout still records the request."
+        better: "The worker writes the note before it calls the provider, so a timeout still records the request."
+
+  - id: compression-keeps-the-cause
+    title: Cut words that carry nothing, keep the noun that carries the cause
+    aims: Keep the mechanism that explains why, because a shorter sentence that drops it is a loss disguised as tightening.
+    test: Check that the shorter version still says why the thing happens.
+    examples:
+      - bad: "The lease stops two runs colliding."
+        better: "The lease holds for 30 seconds, so two runs of one job cannot write at once."
+      - bad: "The note keeps the customer from being billed."
+        better: "The note records which end the service asked for, so a re-enable clears only that end."
+
+  - id: density-beats-brevity
+    title: Prefer the long precise sentence over the short vague one
+    aims: Keep the operand, because brevity is not a virtue when it costs the answer to where, what or why.
+    test: Check whether the shorter version still answers where, what and why.
+    examples:
+      - bad: "The worker clears the end."
+        better: "The worker clears the end it asked for and leaves standing an end a person set."
+      - bad: "The note keeps the customer from being billed."
+        better: "The note records which end the service asked for, so a re-enable clears only that end and a customer who cancelled is not billed again."
+
+  - id: referring-word-one-candidate
+    title: Let a referring word point at one thing on the page
+    aims: Keep this, that, one, later, its own and the same pointing at exactly one noun or moment, because two candidates make the reader stop.
+    test: Underline each candidate. Two or none means rewrite, and repeating a name is cheaper than a reader's second pass.
+    examples:
+      - bad: "The worker writes the note and reads it back to check it."
+        better: "The worker writes the note, then reads the note back to check the amount."
+      - bad: "Re-enabling clears it later."
+        better: "Re-enabling clears the end date on the next read of the tenant's row."
+
+  - id: container-words
+    title: Replace a word that stands for a set with the things in the set
+    aims: Spell out the members, because change, event, action, update and process each hide a list the reader cannot see.
+    test: Try to write the list of members. If you cannot, the word is hiding something.
+    examples:
+      - bad: "The service applies the change."
+        better: "The service stops billing, writes the new rate, and leaves the seat count alone."
+      - bad: "Any later change reads the note."
+        better: "Each read of the tenant's row, after a plan move or a pause, compares the note with the provider."
+
+  - id: assert-dont-ask
+    title: Make a heading state the scope it covers
+    aims: Assert the scope, because a question in a heading promises an answer the section does not give.
+    test: Look for a question mark in a heading.
+    examples:
+      - bad: "What happens when a plan moves?"
+        better: "What a plan move writes to the provider"
+      - bad: "How do we handle a pause?"
+        better: "A pause ends billing at the end of the paid month"
+
+  - id: short-paragraphs
+    title: Give each paragraph one idea
+    aims: Keep a paragraph to one idea in two or three sentences, so a reader who stops anywhere still has something whole.
+    test: Name the paragraph's single idea. Two ideas mean two paragraphs.
+    examples:
+      - bad: |
+          Staff can stop billing by pausing a customer, and because billing is monthly and paid in advance a pause means ending at the close of the paid month, while re-enabling reverses that, and both directions are one instruction to the provider, except that a person can also cancel in the provider's own dashboard and the service never hears about it, which is why a note is written before the call.
+        better: |
+          Staff can stop billing by pausing a customer. Because billing is monthly and paid in advance, a pause means ending at the close of the paid month, and re-enabling reverses it.
+
+          A person can also cancel in the provider's own dashboard, and the service never hears about it. So the service writes a note before it asks for an end.
+      - bad: |
+          An end is a date on the subscription and one setting clears it, while a plan move queues a price in a separate object linked to the subscription, and while that object exists the provider refuses to keep the end on the subscription, so the end sits on the queued price instead and clearing it there takes two writes, the first telling the queue to finish without cancelling and the second detaching it.
+        better: |
+          An end is a date on the subscription, and one setting clears it.
+
+          A plan move queues a price in a separate object linked to the subscription. While that object exists, the provider keeps the end there instead, and clearing it takes two writes.
+
+  - id: placement
+    title: Keep a detail at the level whose reader needs it
+    aims: Put a detail where the reader who would act differently without it is reading, and leave the level above with the shape only.
+    test: Name the decision the detail changes. With none, move it down a level.
+    examples:
+      - bad: "A plan move re-prices on the 1st: the write sets the next phase to the new price and count with no proration."
+        better: "A plan move re-prices on the 1st. The section below gives the write and its parameters."
+      - bad: "The monitor fires once per tenant on the first failure, and it stays quiet while another run holds the lease, which is noise in the safe direction."
+        better: "The monitor fires once per tenant on the first failure. The lease case and the noise it makes are in the section below."
+
+  - id: mark-a-named-thing
+    title: Mark a named thing so the reader sees a name
+    aims: Use a code span, or a capital where code cannot render, because an unmarked name reads as an ordinary word.
+    test: Check that the mark survives a paste into a terminal, a commit message and a diff.
+    examples:
+      - bad: "The worker sets cancel at period end to false."
+        better: "The worker sets `cancel_at_period_end` to `false`."
+      - bad: "An end record keeps the customer from being charged."
+        better: "An `end record` keeps the customer from being charged."
