@@ -1,10 +1,10 @@
 # prose-rules
 
-Thirty rules for writing about what software does, each with the bad version that breaks it and a better version that does not.
+Rules for writing about what software does, each with the bad version that breaks it and a better version that does not.
 
 `rules.yaml` is the whole of it. Each rule carries a stable `id` to cite in a review, a `title` for the rule in one line, `levels` for where it applies, `aims` for what the rule is trying to achieve, `test` for the check that catches a violation while drafting, a `source` where one of the standards says the same thing, and a list of `examples`. Every example gives a `bad` version, a `better` one, and `why` the second is better.
 
-Levels are `word`, `sentence`, `paragraph`, `section` and `document`, and a rule can sit at more than one. That is what lets rules at different scales live in one file: a rule about a word and a rule about a paragraph are tested against different things, so neither can contradict the other. Counted once per level, 7 rules sit at the word level, 19 at the sentence, 3 at the paragraph, 4 at the section and 2 at the document, and the five rules that sit at two levels are counted in both.
+Levels are `word`, `sentence`, `paragraph`, `section` and `document`, and a rule can sit at more than one. That is what lets rules at different scales live in one file: a rule about a word and a rule about a paragraph are tested against different things, so neither can contradict the other.
 
 `research.md` records the four sources read before the rules grew, and which of their rules entered and which were declined.
 

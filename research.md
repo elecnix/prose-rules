@@ -14,7 +14,7 @@ Four sources, read before the rules were revised. Each is cited so a rule can po
 
 ## What the file takes
 
-The rules written in this repository came from real drafts that failed, so most of them are about operands, referents and branch structure, which the standards do not reach. Five standards-backed rules were missing and are now added.
+The rules written in this repository came from real drafts that failed, so most of them are about operands, referents and branch structure, which the standards do not reach. The standards also state rules this file was missing, and those entered.
 
 - **One action per sentence** from the STE rule of one instruction per sentence, and ISO's write clear sentences.
 - **A sentence length budget** from the STE numbers, 25 words for description. It is a proxy, not a measurement of clarity, but it catches a sentence that has quietly become three.
@@ -22,7 +22,7 @@ The rules written in this repository came from real drafts that failed, so most 
 - **No stock figure of speech**, from Orwell's first. This is the rule the standards state and this session's faults do not, so it is new here.
 - **Vertical lists for parallel items**, from the STE list rule. Three or more parallel things in a sentence become a list.
 
-Three existing rules gained a source and a sharper test. `short-paragraphs` now carries the six-sentence ceiling. `assert-dont-ask` now carries ISO's purpose for a heading, which is to let a reader predict what comes next. `compression-shares-never-drops` now carries the STE warning against shortening by omission, which is the same fault named from the other end.
+A few existing rules gained a source and a sharper test. `short-paragraphs` now carries the six-sentence ceiling. `assert-dont-ask` now carries ISO's purpose for a heading, which is to let a reader predict what comes next. `compression-shares-never-drops` now carries the STE warning against shortening by omission, which is the same fault named from the other end.
 
 ## What the file declines
 
