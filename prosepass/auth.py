@@ -21,7 +21,7 @@ from pathlib import Path
 
 AUTH_URL = "https://openrouter.ai/auth"
 EXCHANGE_URL = "https://openrouter.ai/api/v1/auth/keys"
-KEY_LABEL = "prose-teacher"
+KEY_LABEL = "prosepass"
 
 
 class NoKey(RuntimeError):
@@ -59,7 +59,7 @@ def exchange(code: str, verifier: str) -> str:
 class CallbackServer:
     """Waits for OpenRouter's redirect on 127.0.0.1, and on ::1 when the system has it."""
 
-    PAGE = b"<!DOCTYPE html><meta charset=utf-8><title>prose-teacher</title><p>prose-teacher is signed in to OpenRouter. You can close this tab.</p>"
+    PAGE = b"<!DOCTYPE html><meta charset=utf-8><title>prosepass</title><p>prosepass is signed in to OpenRouter. You can close this tab.</p>"
 
     def __init__(self, state: str):
         self.state, self.code, self.error = state, None, None
@@ -124,7 +124,7 @@ def login(headless: bool = False, out=sys.stderr) -> str:
         webbrowser.open(url)
         code = server.wait()
         if not code:
-            raise NoKey("no answer from OpenRouter within five minutes; run `prose-teacher login --headless` to paste a code instead")
+            raise NoKey("no answer from OpenRouter within five minutes; run `prosepass login --headless` to paste a code instead")
     key = exchange(code, verifier)
     store_key(key)
     print(f"Signed in. The key is stored in {credentials_path()}.", file=out)
@@ -133,7 +133,7 @@ def login(headless: bool = False, out=sys.stderr) -> str:
 
 def credentials_path() -> Path:
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    return base / "prose-teacher" / "openrouter.json"
+    return base / "prosepass" / "openrouter.json"
 
 
 def store_key(key: str) -> None:
@@ -172,4 +172,4 @@ def api_key(interactive: bool | None = None) -> str:
         interactive = sys.stdin.isatty() and sys.stderr.isatty()
     if interactive:
         return login()
-    raise NoKey("no OpenRouter key: set OPENROUTER_API_KEY, or run `prose-teacher login`")
+    raise NoKey("no OpenRouter key: set OPENROUTER_API_KEY, or run `prosepass login`")

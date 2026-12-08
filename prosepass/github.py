@@ -46,7 +46,7 @@ def api(path: str, method: str = "GET", body: dict | None = None) -> dict:
         f"{API}/{path.lstrip('/')}",
         data=json.dumps(body).encode() if body is not None else None,
         method=method,
-        headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "prose-teacher"},
+        headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "prosepass"},
     )
     if tok:
         req.add_header("Authorization", f"Bearer {tok}")

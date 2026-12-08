@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from prose_teacher import auth, doc, github, lint, rules
-from prose_teacher.tools import WorkingTree
+from prosepass import auth, doc, github, lint, rules
+from prosepass.tools import WorkingTree
 
 
 # ---- the rules ship inside the package ----------------------------------------
@@ -35,7 +35,7 @@ def test_bundled_vale_flags_an_em_dash_and_passes_plain_text():
 def test_lint_reads_a_config_from_the_environment(monkeypatch, tmp_path):
     cfg = tmp_path / ".vale.ini"
     cfg.write_text("StylesPath = styles\n")
-    monkeypatch.setenv("PROSE_TEACHER_VALE_CONFIG", str(cfg))
+    monkeypatch.setenv("PROSEPASS_VALE_CONFIG", str(cfg))
     assert lint.config_path() == cfg
 
 
@@ -193,7 +193,7 @@ def test_a_document_with_code_accepts_a_name_the_code_holds(worktree: Path):
 
 # ---- the command line -------------------------------------------------------------
 
-from prose_teacher import cli
+from prosepass import cli
 
 
 def _repo_with_origin(tmp_path: Path) -> Path:
@@ -251,7 +251,7 @@ def test_lint_command_exits_1_on_a_finding_and_0_on_clean_text(tmp_path: Path, c
 
 
 def test_a_rate_limit_waits_longer_than_other_errors():
-    from prose_teacher import llm
+    from prosepass import llm
     assert llm.backoff(429, 0) >= 10 and llm.backoff(429, 2) > llm.backoff(429, 0)
     assert llm.backoff(500, 0) < 10
 
@@ -260,7 +260,7 @@ def test_a_rate_limit_waits_longer_than_other_errors():
 
 
 def test_a_local_endpoint_needs_no_key_and_sends_no_openrouter_fields(monkeypatch):
-    from prose_teacher import llm
+    from prosepass import llm
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setattr(auth, "stored_key", lambda: None)
     llm.configure("http://localhost:11434/v1")

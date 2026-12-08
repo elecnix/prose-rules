@@ -1,9 +1,9 @@
 # Results on pull request descriptions
 
-`prose-teacher` rewrites a pull request description until Vale passes, the facts of the draft stay in place, and a reader new to the work understands it faster. It calls models on OpenRouter through the OpenAI SDK, with zero data retention on each request.
+`prosepass` rewrites a pull request description until Vale passes, the facts of the draft stay in place, and a reader new to the work understands it faster. It calls models on OpenRouter through the OpenAI SDK, with zero data retention on each request.
 
 ```bash
-uvx prose-teacher pr owner/repo#123 > body.md   # exit 1 when the text fails the gate
+uvx prosepass pr owner/repo#123 > body.md   # exit 1 when the text fails the gate
 ```
 
 ## The loop
@@ -11,7 +11,7 @@ uvx prose-teacher pr owner/repo#123 > body.md   # exit 1 when the text fails the
 1. A cheap writer, `claude-haiku-5.5`, gets a short system prompt: one line per rule in `rules.yaml`, plus the length cap. The writer reads the code through four tools that only read git objects (`read_file`, `grep`, `diff`, `list_files`). It hands in the text through a `submit` tool.
 
 2. Checks without a model score each version:
-   - Vale, with the configuration bundled in `prose_teacher/vale`
+   - Vale, with the configuration bundled in `prosepass/vale`
    - lost facts: each code span, path, link, reference and multi-digit number from the draft has to appear in the rewrite
    - invented names: a new code span has to exist in the code
    - the phrases that `no-self-reference` lists
@@ -57,14 +57,14 @@ Some `better` examples break another rule. "The worker writes the row, then call
 | Command | Result |
 | --- | --- |
 | `pr owner/repo#N` | Rewrites one description and prints it |
-| `golden owner/repo#N ...` | Fetches cases into `~/.cache/prose-teacher/golden` |
+| `golden owner/repo#N ...` | Fetches cases into `~/.cache/prosepass/golden` |
 | `run teacher\|baseline\|original --name NAME` | Runs one system over the cases |
 | `calibrate --judge MODEL` | Tests a judge on the examples in `rules.yaml` |
 | `rescore RUN --judge MODEL` | Judges the texts of a run again |
 | `compare RUN_A RUN_B --judge MODEL` | Compares readability pairwise |
 | `report RUN ...` | Prints a Markdown table over runs |
 
-Vale reads the bundled `prose_teacher/vale/vale.ini`, or the file `PROSE_TEACHER_VALE_CONFIG` names. Runs and cases stay under `~/.cache/prose-teacher`, outside the repository, because a case from a private repository contains private text.
+Vale reads the bundled `prosepass/vale/vale.ini`, or the file `PROSEPASS_VALE_CONFIG` names. Runs and cases stay under `~/.cache/prosepass`, outside the repository, because a case from a private repository contains private text.
 
 ## Fine-tuning a small model
 

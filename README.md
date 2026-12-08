@@ -1,8 +1,10 @@
-The `prose-rules` repository holds rules for writing about what software does, and `prose-teacher`, a command that rewrites a text until it follows them.
+# The `prosepass` repository
 
-## The `prose-teacher` command
+This repository holds rules for writing about what software does, and `prosepass`, a command that rewrites a text until it follows them.
 
-`prose-teacher` rewrites Markdown prose, such as a README, a ticket or a pull request description. A writer model drafts the rewrite, and `prose-teacher` returns it only when three checks pass:
+## The `prosepass` command
+
+`prosepass` rewrites Markdown prose, such as a README, a ticket or a pull request description. A writer model drafts the rewrite, and `prosepass` returns it only when three checks pass:
 
 - Vale, the linter that `lint` runs, doesn't report any finding.
 - The rewrite keeps every code span, link, path, reference and multi-digit number from the draft.
@@ -11,14 +13,14 @@ The `prose-rules` repository holds rules for writing about what software does, a
 Run it without installing anything, through [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx prose-teacher rewrite notes.md            # prints the rewrite
-uvx prose-teacher rewrite -i notes.md         # writes it back when it passes
-uvx prose-teacher pr owner/repo#123           # a pull request description
-uvx prose-teacher pr owner/repo#123 --apply   # writes it to the pull request
-uvx prose-teacher lint notes.md               # Vale only: no model, no cost
+uvx prosepass rewrite notes.md            # prints the rewrite
+uvx prosepass rewrite -i notes.md         # writes it back when it passes
+uvx prosepass pr owner/repo#123           # a pull request description
+uvx prosepass pr owner/repo#123 --apply   # writes it to the pull request
+uvx prosepass lint notes.md               # Vale only: no model, no cost
 ```
 
-Running `pip install prose-teacher` or `uv tool install prose-teacher` installs the `prose-teacher` command. Vale comes with it, from the `vale` package on PyPI.
+Running `pip install prosepass` or `uv tool install prosepass` installs the `prosepass` command. Vale comes with it, from the `vale` package on PyPI.
 
 The command exits with 0 when the rewrite passes, 1 when it fails a check, and 2 on a usage or setup error. On standard error, the last line lists each check, the models that wrote the text, and what the run cost.
 
@@ -26,12 +28,12 @@ The command exits with 0 when the rewrite passes, 1 when it fails a check, and 2
 
 By default, `claude-haiku-5.5` writes, and `claude-sonnet-5.5` takes over when Haiku fails a check. `deepseek-v4.1-flash` judges readability. The models run on [OpenRouter](https://openrouter.ai), and the command sends each request with zero data retention turned on. A rewrite usually costs one to three cents.
 
-The command reads the OpenRouter key from `OPENROUTER_API_KEY`. Without that variable, the first run opens a browser so you can sign in to OpenRouter, and the command stores the key in `~/.config/prose-teacher/openrouter.json` with mode 0600. On a machine without a browser, `prose-teacher login --headless` prints a link and then reads the code you enter. `prose-teacher logout` deletes the stored key.
+The command reads the OpenRouter key from `OPENROUTER_API_KEY`. Without that variable, the first run opens a browser so you can sign in to OpenRouter, and the command stores the key in `~/.config/prosepass/openrouter.json` with mode 0600. On a machine without a browser, `prosepass login --headless` prints a link and then reads the code you enter. `prosepass logout` deletes the stored key.
 
 `--local` sends every request to an OpenAI-compatible server on the machine, `http://localhost:11434/v1` by default, which is where Ollama listens. Name the model with `--writer`. Your text stays on the machine, and you don't need a key. Run it like this:
 
 ```bash
-uvx prose-teacher rewrite notes.md --local --writer qwen3.6
+uvx prosepass rewrite notes.md --local --writer qwen3.6
 ```
 
 ### Code as context
@@ -77,4 +79,4 @@ A rule belongs in the file when a real sentence broke it and a reader stumbled. 
 
 ## Licence
 
-MIT, in `LICENSE`. The `ai-tells` and `ai-tells-experimental` Vale styles come from [tbhb/vale-ai-tells](https://github.com/tbhb/vale-ai-tells), under the MIT licence in `prose_teacher/vale/LICENSE.vale-ai-tells`. The IBM Plex Sans font in `prose_teacher/assets` is under the SIL Open Font License in `OFL.txt` beside it.
+MIT, in `LICENSE`. The `ai-tells` and `ai-tells-experimental` Vale styles come from [tbhb/vale-ai-tells](https://github.com/tbhb/vale-ai-tells), under the MIT licence in `prosepass/vale/LICENSE.vale-ai-tells`. The IBM Plex Sans font in `prosepass/assets` is under the SIL Open Font License in `OFL.txt` beside it.
