@@ -537,3 +537,33 @@ rules:
           The worker retries once, then marks the row pending.
 
           The retry has a 5 second bound, set by a server field.
+
+  - id: pronoun-without-antecedent
+    title: Do not open a sentence with a pronoun the sentence cannot resolve
+    levels: [sentence]
+    aims: Name the referent when it lives outside the sentence, because a pronoun that points backwards makes the reader re-read the sentence before it.
+    test: Read the sentence alone. A pronoun with no noun before it in that sentence fires this rule.
+    source:
+      - id: draft
+        clause: an opening pronoun standing in for a component named one sentence earlier
+    examples:
+      - bad: "It spawns a ci-shepherd child only to diagnose red CI."
+        better: "The parent session spawns a ci-shepherd child only to diagnose red CI."
+        why: A reader who meets this sentence alone cannot tell what "it" is, and the answer sits in the previous sentence.
+      - bad: "It has the monitor tag, and Datadog collects the message age for it."
+        better: "The queue carries the monitor tag, and Datadog collects the message age for the queue."
+
+  - id: vague-quantifier
+    title: Use the number the document already knows
+    levels: [word]
+    aims: Replace most, several, some and many with the count or the named set where the text holds one, because a vague quantity reads as a guess.
+    test: For each vague quantity, look for the number or the list in the same text. Finding one means the vague word goes.
+    source:
+      - id: draft
+        clause: most of them, written where the document had already counted them
+    examples:
+      - bad: "Until now the admin showed most of them as a generic error."
+        better: "Until now the admin showed three of the four refusals as a generic error."
+        why: The document names the refusals, so the count is available and the vague word hides it.
+      - bad: "Several queues lacked the tag."
+        better: "Two queues lacked the tag."
