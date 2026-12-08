@@ -151,6 +151,35 @@ def cmd_compare(a) -> None:
     print(json.dumps({"left": a.left, "right": a.right, "left_wins": wins, "right_wins": losses, "ties": len(shared) - wins - losses, "per_case": verdicts, "usd": round(ledger.spent_usd, 3)}))
 
 
+def cmd_sidebyside(a) -> None:
+    """Write one HTML page that aligns each draft with its rewrite, sentence by sentence."""
+    from . import sidebyside
+
+    cases = {c.id: c for c in golden.load()}
+    before = {}
+    for run in a.originals:
+        before.update(_load(run))
+    pairs, spent, n = [], 0.0, 0
+    for run in a.runs:
+        rows = _load(run)
+        ledger = RUNS / run / "ledger.json"
+        if ledger.exists():
+            spent += json.loads(ledger.read_text())["usd"]
+            n += len(rows)
+        group = "Held out" if "heldout" in run else "Tuned on"
+        for cid in sorted(rows):
+            r, c = rows[cid], cases[cid]
+            pairs.append(sidebyside.Pair(
+                case_id=cid, repo=c.repo, number=c.number, title=c.title, group=group,
+                before=c.draft, after=r["text"],
+                lint_before=len(before[cid]["eval"]["lint"]) if cid in before else -1,
+                lint_after=len(r["eval"]["lint"]), writers=r.get("attempts") or [r.get("model", "")],
+            ))
+    out = Path(a.out).expanduser()
+    out.write_text(sidebyside.page(pairs, a.handle, a.date, f"${spent / max(n, 1):.3f}"))
+    print(out)
+
+
 def cmd_report(a) -> None:
     print("| run | cases | gate passed | lint | rule findings | lost facts | invented names | over cap | chars vs draft | usd per case |")
     print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -226,6 +255,14 @@ def main(argv=None) -> None:
     s.add_argument("--jobs", type=int, default=8)
     s.add_argument("--budget", type=float, default=3)
     s.set_defaults(fn=cmd_rescore)
+
+    x = sub.add_parser("sidebyside", help="an HTML page with each draft beside its rewrite")
+    x.add_argument("runs", nargs="+")
+    x.add_argument("--originals", nargs="+", default=["original", "original-heldout"])
+    x.add_argument("--out", required=True)
+    x.add_argument("--handle", required=True, help="the agent handle that signs the page")
+    x.add_argument("--date", default=time.strftime("%Y-%m-%d"))
+    x.set_defaults(fn=cmd_sidebyside)
 
     t = sub.add_parser("report", help="a Markdown table over runs")
     t.add_argument("runs", nargs="+")
