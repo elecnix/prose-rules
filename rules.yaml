@@ -16,6 +16,33 @@
 version: 1
 title: Prose rules for writing about software behaviour
 
+# These rules serve the sentence and the reader. Orwell's sixth rule outranks
+# the rest: break any of these sooner than write something outright barbarous.
+#
+# ISO 24495-1 states four principles a plain language document has to meet:
+# readers get what they need, readers can easily find what they need, readers
+# can easily understand what they find, and readers can easily use it. The
+# principles are not rules, because none of them can be tested on a sentence.
+
+precedence: >
+  Break any rule here sooner than write something outright barbarous. Where two
+  rules pull against each other, the one that protects an operand, a referent or
+  the actor wins, because those are what a reader cannot recover by guessing.
+
+sources:
+  - id: orwell-1946
+    title: George Orwell, Politics and the English Language
+    url: https://www.orwell.ru/library/essays/politics/english/e_polit
+  - id: iso-24495-1
+    title: ISO 24495-1:2023, Plain language, Part 1, governing principles and guidelines
+    url: https://www.iso.org/standard/78907.html
+  - id: asd-ste100
+    title: ASD-STE100 Simplified Technical English, writing rules and approved dictionary
+    url: https://en.wikipedia.org/wiki/Simplified_Technical_English
+  - id: plainlanguage-gov
+    title: PlainLanguage.gov, United States federal plain language guidance
+    url: https://www.plainlanguage.gov/guidelines/
+
 rules:
   - id: ownership
     title: Put the property on the thing that can hold it
@@ -40,8 +67,9 @@ rules:
 
   - id: native-vocabulary
     title: Use the word the system uses
-    aims: Use the name the code and the docs already use, so a reader can check the sentence instead of translating it.
+    aims: Use the name the code and the docs already use, so a reader can check the sentence instead of translating it. A name is not jargon, so this rule outranks everyday-word, and a system's own word beats a friendlier paraphrase.
     test: Check each content word against a field, a route, an event or a glossary entry.
+    source: iso-24495-1
     examples:
       - bad: "The price change is written to the payment provider."
         better: "The plan move is written to the payment provider."
@@ -62,6 +90,7 @@ rules:
     title: Say who does it
     aims: Name the actor, because a passive clause leaves the reader unable to tell whether a person, a service or a timer did the work.
     test: Point at the noun that performs the verb.
+    source: orwell-1946
     examples:
       - bad: "Requests are retried three times."
         better: "The worker retries a failed request three times."
@@ -120,8 +149,9 @@ rules:
 
   - id: compression-shares-never-drops
     title: Compress by sharing a subject, never by dropping one
-    aims: Keep the compression free, so every elided word can be restored one way only.
+    aims: Keep the compression free, so every elided word can be restored one way only. Never drop the subject, the verb or the article to save space, because the reader then restores them by guessing.
     test: Restore the elided words. Two possible restorations mean the compression is the defect.
+    source: asd-ste100
     examples:
       - bad: "Writes the row, then reads back, then verifies."
         better: "The worker writes the row, reads it back and verifies it."
@@ -132,6 +162,7 @@ rules:
     title: Cut words that carry nothing, keep the noun that carries the cause
     aims: Keep the mechanism that explains why, because a shorter sentence that drops it is a loss disguised as tightening.
     test: Check that the shorter version still says why the thing happens.
+    source: orwell-1946
     examples:
       - bad: "The lease stops two runs colliding."
         better: "The lease holds for 30 seconds, so two runs of one job cannot write at once."
@@ -170,8 +201,9 @@ rules:
 
   - id: assert-dont-ask
     title: Make a heading state the scope it covers
-    aims: Assert the scope, because a question in a heading promises an answer the section does not give.
+    aims: Assert the scope, because a heading exists to let a reader predict what comes next, and a question in a heading promises an answer the section does not give.
     test: Look for a question mark in a heading.
+    source: iso-24495-1
     examples:
       - bad: "What happens when a plan moves?"
         better: "What a plan move writes to the provider"
@@ -180,8 +212,9 @@ rules:
 
   - id: short-paragraphs
     title: Give each paragraph one idea
-    aims: Keep a paragraph to one idea in two or three sentences, so a reader who stops anywhere still has something whole.
-    test: Name the paragraph's single idea. Two ideas mean two paragraphs.
+    aims: Keep a paragraph to one idea in two or three sentences, and never more than six, so a reader who stops anywhere still has something whole.
+    test: Name the paragraph's single idea, then count the sentences. More than six is a second topic wearing one paragraph.
+    source: asd-ste100
     examples:
       - bad: |
           Staff can stop billing by pausing a customer, and because billing is monthly and paid in advance a pause means ending at the close of the paid month, while re-enabling reverses that, and both directions are one instruction to the provider, except that a person can also cancel in the provider's own dashboard and the service never hears about it, which is why a note is written before the call.
@@ -200,6 +233,7 @@ rules:
     title: Keep a detail at the level whose reader needs it
     aims: Put a detail where the reader who would act differently without it is reading, and leave the level above with the shape only.
     test: Name the decision the detail changes. With none, move it down a level.
+    source: plainlanguage-gov
     examples:
       - bad: "A plan move re-prices on the 1st: the write sets the next phase to the new price and count with no proration."
         better: "A plan move re-prices on the 1st. The section below gives the write and its parameters."
@@ -215,3 +249,73 @@ rules:
         better: "The worker sets `cancel_at_period_end` to `false`."
       - bad: "An end record keeps the customer from being charged."
         better: "An `end record` keeps the customer from being charged."
+
+  - id: one-action-per-sentence
+    title: One action per sentence
+    aims: Put one thing done per sentence, because two actions in one sentence leave the reader unable to tell which one a condition or a consequence applies to.
+    test: Count the finite verbs that change something. Two means two sentences.
+    source: asd-ste100
+    examples:
+      - bad: "The worker writes the row and calls the provider unless the lease is held."
+        better: "The worker writes the row. It calls the provider unless the lease is held."
+        why: "The first version's condition can be read as applying to either action."
+      - bad: "Pausing a customer ends billing and clears the pending mark."
+        better: "Pausing a customer ends billing. It leaves the pending mark in place."
+        why: "Two effects stated as one leave the reader unsure whether they share a cause, a condition or a timing."
+
+  - id: sentence-length-budget
+    title: Keep a sentence under 25 words
+    aims: "Use length as a tripwire, because a sentence past 25 words has usually become two and the reader has to find the seam."
+    test: Count the words, then count the claims. Past 25 words, look for the seam.
+    source: asd-ste100
+    examples:
+      - bad: "When the service asks the provider to stop renewing a customer's subscription it writes that subscription's id and the reason on the customer's row before it calls the provider so that a call which times out still records what the service asked for."
+        better: "The service writes the subscription's id and the reason on the customer's row before it asks the provider to end anything. A call that times out then still records what the service asked for."
+        why: "The first is 44 words and carries two claims, one of which explains the other."
+      - bad: "The note is written before the call so a timeout still records the request and the later read can tell the ends apart and clear only its own."
+        better: "The note is written before the call, so a timeout still records the request. Later reads compare the note with the provider and clear only the end the note names."
+        why: "The second version also removes a referring word that had two candidates."
+
+  - id: everyday-word
+    title: Prefer the everyday word
+    aims: Use the short common word where one exists, because a longer synonym buys nothing and costs the reader. A system's own name is not jargon, so native-vocabulary outranks this rule.
+    test: Try to replace each word with a shorter one that means the same.
+    source: orwell-1946
+    examples:
+      - bad: "The worker utilises the cache to initiate the export."
+        better: "The worker uses the cache to start the export."
+      - bad: "The service subsequently terminates the subscription."
+        better: "The service then ends the subscription."
+
+  - id: no-stock-figures
+    title: Keep a figure of speech out of a description of behaviour
+    aims: "Say what the thing does, because a figure the reader has met before carries no information and covers the mechanism it stands for."
+    test: "Ask what the figure stands in for, and whether the literal verb says it better."
+    source: orwell-1946
+    examples:
+      - bad: "The monitor surfaces the failure to the team."
+        better: "The monitor sends an alert to the team."
+      - bad: "The lease gates the second run."
+        better: "The lease stops the second run until the first one finishes."
+
+  - id: lists-for-parallel-items
+    title: Turn three parallel things into a list
+    aims: Use a list when a sentence carries three or more items of one kind, because a reader can then count them instead of parsing them.
+    test: "Count the items joined by commas or 'and'. Three or more become a list."
+    source: asd-ste100
+    examples:
+      - bad: "A pause ends billing, writes the end reason, clears the pending mark and notifies the customer."
+        better: |
+          A pause does four things:
+
+          - ends billing at the close of the paid month
+          - writes the end reason
+          - clears the pending mark
+          - notifies the customer
+      - bad: "A failure is logged, retried once and alerted on per tenant."
+        better: |
+          A failure does three things:
+
+          - it is logged
+          - it is retried once
+          - it alerts once per tenant

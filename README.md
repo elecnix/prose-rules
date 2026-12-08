@@ -1,8 +1,10 @@
 # prose-rules
 
-Nineteen rules for writing about what software does, each with the bad version that breaks it and a better version that does not.
+Twenty-four rules for writing about what software does, each with the bad version that breaks it and a better version that does not.
 
-`rules.yaml` is the whole of it. Each rule carries a stable `id` to cite in a review, a `title` for the rule in one line, `aims` for what the rule is trying to achieve, `test` for the check that catches a violation while drafting, and a list of `examples`. Every example gives a `bad` version, a `better` one, and `why` the second is better.
+`rules.yaml` is the whole of it. Each rule carries a stable `id` to cite in a review, a `title` for the rule in one line, `aims` for what the rule is trying to achieve, `test` for the check that catches a violation while drafting, a `source` where one of the standards states the same thing, and a list of `examples`. Every example gives a `bad` version, a `better` one, and `why` the second is better.
+
+`research.md` records the four sources read before the rules grew, and which of their rules entered and which were declined.
 
 The better version is an improvement, not the best version. Several rules pull against each other, so a sentence that satisfies one can still be improved by another at a different scale. Read the pairs as a comparison rather than as a target.
 
