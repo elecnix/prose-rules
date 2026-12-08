@@ -16,6 +16,8 @@ class Doc:
     body: str
     kind: str = "document"
     repo: object | None = field(default=None, repr=False)
+    # Extra lines for the writer about the text's format; empty for Markdown.
+    format_note: str = ""
 
     def code(self):
         return self.repo

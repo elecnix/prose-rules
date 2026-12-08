@@ -88,7 +88,7 @@ def teach(case: Case, ledger: llm.Ledger, judge: Judge | None, model: str, *, ro
     """Judged rounds first, then rounds that only repair the gate: the linter, the facts and the cap."""
     started = time.time()
     cap = cap_for(case, growth, max_chars)
-    writer = Writer(ledger, model, case.code(), case.title, case.draft, cap, prefill=prefill, reasoning=reasoning, tools=tools, kind=getattr(case, "kind", "document"))
+    writer = Writer(ledger, model, case.code(), case.title, case.draft, cap, prefill=prefill, reasoning=reasoning, tools=tools, kind=getattr(case, "kind", "document"), format_note=getattr(case, "format_note", ""))
     judged = rounds if judge else 0
     text = writer.run()
     history, best, stall = [], None, 0

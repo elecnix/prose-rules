@@ -16,6 +16,7 @@ from . import __version__, auth, facts, github, golden, lint, llm, rules
 from openai import APIError
 
 from .doc import Doc
+from .htmldoc import HtmlDoc, looks_like_html
 from .tools import WorkingTree
 from .judge import Judge
 from .pipeline import baseline, cascade, evaluate, original, passes_gate
@@ -63,6 +64,8 @@ def local_doc(path: str, *, repo: str | None, base: str | None, kind: str, title
         if root:
             code = WorkingTree(root, base or default_base(Path(root)))
     name = "stdin" if path == "-" else Path(path).name
+    if looks_like_html(path, body):
+        return HtmlDoc.parse(body, id=name, kind=kind, title=title, repo=code)
     return Doc(id=name, title=title, body=body, kind=kind, repo=code)
 
 
@@ -101,11 +104,13 @@ def cmd_rewrite(a) -> None:
     if not d.draft.strip():
         sys.exit("nothing to rewrite: the text is empty")
     r = _run_one(d, a)
-    if a.in_place and a.file != "-":
+    target = a.output or (a.file if a.in_place and a.file != "-" else None)
+    if target:
         if r["gate"]:
-            Path(a.file).write_text(r["final"].rstrip() + "\n")
+            Path(target).write_text(r["final"] if isinstance(d, HtmlDoc) else r["final"].rstrip() + "\n")
+            print(f"wrote {target}", file=sys.stderr)
         else:
-            print("left the file unchanged, because the rewrite failed the checks", file=sys.stderr)
+            print(f"did not write {target}, because the rewrite failed the checks", file=sys.stderr)
     else:
         print(r["final"])
     sys.exit(0 if r["gate"] else 1)
@@ -130,10 +135,13 @@ def cmd_lint(a) -> None:
     """Vale with the bundled rules, plus the self-reference check. Free: no model is called."""
     text = sys.stdin.read() if a.file == "-" else Path(a.file).read_text()
     name = "stdin" if a.file == "-" else a.file
-    found = lint.lint(text)
+    page = HtmlDoc.parse(text, id=name) if looks_like_html(a.file, text) else None
+    # A page is linted through its projection, as the rewrite gate sees it, and each finding maps back to the page.
+    found = lint.lint(page.draft if page else text)
     for f in found:
-        print(f"{name}:{f.line}:{f.col}: {f.check}: {f.message}")
-    refs = facts.self_references(text)
+        line, col = (page.locate(f.line, f.col) or (f.line, f.col)) if page else (f.line, f.col)
+        print(f"{name}:{line}:{col}: {f.check}: {f.message}")
+    refs = facts.self_references(page.draft if page else text)
     for phrase in refs:
         print(f"{name}: no-self-reference: \"{phrase}\" names the text instead of its subject")
     sys.exit(1 if found or refs else 0)
@@ -314,7 +322,7 @@ def main(argv=None) -> None:
         x.add_argument("--max-chars", type=int, help="an absolute length cap")
         x.add_argument("--budget", type=float, default=1.0, help="stop when this many US dollars are spent")
 
-    w = sub.add_parser("rewrite", help="rewrite a Markdown file, or standard input with -")
+    w = sub.add_parser("rewrite", help="rewrite a Markdown or HTML file, or standard input with -")
     w.add_argument("file", nargs="?", default="-")
     w.add_argument("--kind", default="document", help='what the text is, such as "pull request description", "README" or "ticket"')
     w.add_argument("--title", default="", help="a title the writer can read but does not rewrite")
@@ -322,6 +330,7 @@ def main(argv=None) -> None:
     w.add_argument("--base", help="the ref a change is measured against; by default origin's default branch")
     w.add_argument("--no-code", action="store_true", help="give the writer no code to read")
     w.add_argument("-i", "--in-place", action="store_true", help="write the result back to the file when it passes")
+    w.add_argument("-o", "--output", help="write the result to this file when it passes, and leave the input alone")
     writing_options(w)
     w.set_defaults(fn=cmd_rewrite)
 

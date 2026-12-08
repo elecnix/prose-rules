@@ -4,7 +4,7 @@ This repository holds rules for writing about what software does, and `prosepass
 
 ## The `prosepass` command
 
-`prosepass` rewrites Markdown prose, such as a README, a ticket or a pull request description. A writer model drafts the rewrite, and `prosepass` returns it only when three checks pass:
+`prosepass` rewrites the prose in a Markdown or HTML file, such as a README, a ticket, a report page or a pull request description. A writer model drafts the rewrite, and `prosepass` returns it only when three checks pass:
 
 - Vale, the linter that `lint` runs, doesn't report any finding.
 - The rewrite keeps every code span, link, path, reference and multi-digit number from the draft.
@@ -14,6 +14,7 @@ Run it without installing anything, through [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uvx prosepass rewrite notes.md            # prints the rewrite
+uvx prosepass rewrite page.html -o new.html   # writes the rewritten page to new.html
 uvx prosepass rewrite -i notes.md         # writes it back when it passes
 uvx prosepass pr owner/repo#123           # a pull request description
 uvx prosepass pr owner/repo#123 --apply   # writes it to the pull request
@@ -44,6 +45,14 @@ The writer reads code through read-only tools, so it can check what a word in th
 - `pr` reads the pull request through GitHub. It takes the token from `GITHUB_TOKEN` or `GH_TOKEN`, or else from `gh auth token` when the machine has the GitHub CLI. Without either, it reads a public repository anonymously.
 
 `--kind` tells the writer what the text is, such as `--kind "release note"`. The default is a document.
+
+### HTML pages
+
+In an HTML file, `prosepass` rewrites paragraphs, headings, list items, table cells and captions. Inline tags such as `<code>` and `<a>` stay where they are, with every attribute they had.
+
+The writer sees each block as Markdown under a marker comment. A rewrite that loses a marker, a piece of inline code or a link fails the checks. Each new text then goes back between its block's own tags, and when the writer splits a paragraph in two, the page gets two elements of the same kind. Styles, scripts, drawings and `<pre>` blocks keep every byte.
+
+`lint page.html` checks what a rewrite would check, and reports each finding at its line and column in the page.
 
 ### How well it works
 

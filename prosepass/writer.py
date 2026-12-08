@@ -11,7 +11,7 @@ SYSTEM = """You rewrite a {kind} so a reader who is new to the work understands 
 - Stay under {max_chars} characters. A precise sentence beats two fragments.
 - No em dashes and no stock AI vocabulary such as robust, seamless or delve: a linter rejects them.
 - When you fix a finding, keep every sentence natural. Never repeat a claim or bend the grammar to pass a check.
-{code_line}- Finish by calling submit with the whole text in Markdown, without the title.
+{code_line}{format_lines}
 {precedence}
 
 Rules, each with its check:
@@ -33,6 +33,7 @@ class WriterError(RuntimeError):
     pass
 
 
+MARKDOWN_LINE = "- Finish by calling submit with the whole text in Markdown, without the title."
 CODE_LINE = "- Read the code with the tools when the draft leaves unclear who acts, what a word points at, or where a change happens.\n"
 
 
@@ -62,13 +63,16 @@ class Writer:
         reasoning: str | None = "medium",
         tools: bool = True,
         kind: str = "document",
+        format_note: str = "",
     ):
         self.ledger, self.model, self.repo, self.reasoning = ledger, model, repo, reasoning
         code = tools and repo is not None
         self.tools = (Repo.SCHEMAS if code else []) + [SUBMIT]
-        system = SYSTEM.format(kind=kind, code_line=CODE_LINE if code else "", max_chars=max_chars, precedence=rules.precedence(), rules=rules.brief(rules.load()))
+        system = SYSTEM.format(kind=kind, code_line=CODE_LINE if code else "", format_lines=format_note or MARKDOWN_LINE, max_chars=max_chars, precedence=rules.precedence(), rules=rules.brief(rules.load()))
         self.messages = [llm.cached_system(model, system), {"role": "user", "content": user_prompt(title, draft, repo, prefill)}]
         self.tool_calls = 0
+        # A long draft needs room for the whole rewrite in one reply.
+        self.max_tokens = max(16000, min(64000, len(draft) // 2))
 
     def run(self, max_steps: int = 16) -> str:
         for step in range(max_steps):
@@ -80,7 +84,7 @@ class Writer:
                 self.messages,
                 tools=self.tools,
                 tool_choice={"type": "function", "function": {"name": "submit"}} if force else None,
-                max_tokens=16000,
+                max_tokens=self.max_tokens,
                 reasoning=self.reasoning,
             )
             turn = {"role": "assistant", "content": msg.content or ""}
