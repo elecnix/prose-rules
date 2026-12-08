@@ -567,3 +567,19 @@ rules:
         why: The document names the refusals, so the count is available and the vague word hides it.
       - bad: "Several queues lacked the tag."
         better: "Two queues lacked the tag."
+
+  - id: no-self-reference
+    title: Say what the system does, not what the document does
+    levels: [sentence]
+    aims: Keep the artifact out of its own sentences, because the reader came for the behaviour and a phrase naming the page points at the thing already in their hands. It holds for every artifact, so the rule names the family rather than one member.
+    test: Search for this PR, this change, this proposal, this document, this ticket, this section, and for a sentence whose subject is the artifact.
+    source:
+      - id: draft
+        clause: an opener that told the reader what the pull request does, which the title had already said
+    examples:
+      - bad: "This PR makes Stripe follow the tenant row for seats."
+        better: "Stripe now follows the tenant row for seats."
+      - bad: "This section explains how the retry ladder works."
+        better: "The retry ladder re-asks one provider at most four times."
+      - bad: "This ticket asks for the seat cap to be enforced on invites."
+        better: "Invites stop when the tenant has no free seat."
