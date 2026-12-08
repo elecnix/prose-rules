@@ -1,0 +1,7 @@
+# Paragraph length, checked by a script in config/scripts.
+
+extends: script
+message: "Paragraph is longer than 80 words. Split it into paragraphs with one clear idea each, or use a bullet list."
+level: warning
+scope: raw
+script: ParagraphLength.tengo

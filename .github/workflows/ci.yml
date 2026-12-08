@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  pull_request:
+    paths: ["prose_teacher/**", "tests/**", "rules.yaml", "pyproject.toml", "uv.lock", ".github/workflows/**"]
+  push:
+    branches: [main]
+    paths: ["prose_teacher/**", "tests/**", "rules.yaml", "pyproject.toml", "uv.lock", ".github/workflows/**"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - name: The wheel carries the rules and the Vale styles
+        run: |
+          uv build
+          unzip -l dist/*.whl | grep -q 'prose_teacher/rules.yaml'
+          unzip -l dist/*.whl | grep -q 'prose_teacher/vale/styles/ai-tells/'
+          uvx --from dist/*.whl prose-teacher lint README.md

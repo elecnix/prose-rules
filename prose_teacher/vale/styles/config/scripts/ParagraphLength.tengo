@@ -1,0 +1,59 @@
+text := import("text")
+
+// A paragraph past this many words asks a reader to hold too much at once.
+// At 80 words a paragraph is about four sentences, which is what a reader can
+// hold in one go before the thread needs a break.
+MAX_WORDS := 80
+
+matches := []
+
+for p in text.re_split(`\n{2,}`, scope) {
+    trimmed := text.trim_space(p)
+    if trimmed == "" {
+        continue
+    }
+
+    // Skip the blocks that are not prose: headings, list items, table rows,
+    // fenced code, and HTML comments.
+    if text.has_prefix(trimmed, "#") {
+        continue
+    }
+    if text.has_prefix(trimmed, "- ") || text.has_prefix(trimmed, "* ") {
+        continue
+    }
+    if text.has_prefix(trimmed, "|") {
+        continue
+    }
+    if text.has_prefix(trimmed, "```") {
+        continue
+    }
+    if text.has_prefix(trimmed, "<!--") {
+        continue
+    }
+
+    // A blockquote is someone else's words. Splitting it would edit a quotation,
+    // which is never this tool's job.
+    is_quote := true
+    for line in text.split(trimmed, "\n") {
+        l := text.trim_space(line)
+        if l != "" && !text.has_prefix(l, ">") {
+            is_quote = false
+            break
+        }
+    }
+    if is_quote {
+        continue
+    }
+
+    flat := text.re_replace(`\s+`, trimmed, " ")
+    words := text.re_split(` +`, flat)
+    if len(words) <= MAX_WORDS {
+        continue
+    }
+
+    pos := text.index(scope, trimmed)
+    if pos < 0 {
+        pos = 0
+    }
+    matches = append(matches, {begin: pos, end: pos + len(trimmed)})
+}
