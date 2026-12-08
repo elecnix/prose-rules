@@ -49,3 +49,12 @@ def new_names(original: str, rewrite: str) -> list[str]:
     hay = _norm(original)
     spans = {c.strip() for c in CODE.findall(FENCE.sub(" ", rewrite))}
     return sorted(n for n in spans if n and n not in hay)
+
+
+# The phrases rules.yaml lists under no-self-reference.
+SELF_REF = re.compile(r"\b[Tt]his (?:PR|pull request|change|proposal|document|ticket|section)\b")
+
+
+def self_references(text: str) -> list[str]:
+    prose = CODE.sub(" ", FENCE.sub(" ", text))
+    return SELF_REF.findall(prose)

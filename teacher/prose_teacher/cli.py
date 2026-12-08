@@ -25,6 +25,27 @@ def cmd_golden(a) -> None:
         print(f"{c.id}\t{len(c.draft)} chars\t{c.title}")
 
 
+DEFAULT_WRITERS = "anthropic/claude-haiku-5.5,anthropic/claude-sonnet-5.5"
+DEFAULT_GUARD = "deepseek/deepseek-v4.1-flash"
+
+
+def cmd_rewrite(a) -> None:
+    """Rewrite one pull request's description and print it; exit 1 when no writer passes the gate."""
+    ledger = llm.Ledger(a.budget)
+    case = golden.prepare(a.ref)
+    guard = None if a.guard == "none" else Judge(ledger, a.guard, reasoning="low")
+    r = cascade(case, ledger, None, a.writer.split(","), guard=guard, rounds=0, prefill=False, growth=a.growth, max_chars=a.max_chars, reasoning="medium", lint_rounds=a.lint_rounds)
+    print(r["final"])
+    ev = r["eval"]
+    print(
+        f"gate {'passed' if r['gate'] else 'FAILED'}: lint {len(ev['lint'])}, lost facts {len(ev['missing'])}, "
+        f"invented names {len(ev['unverified'])}, readability {r.get('guard', 'unchecked')}, {ev['chars']}/{ev['cap']} characters; writers {' > '.join(r['attempts'])}; "
+        f"${ledger.spent_usd:.3f}, {r['seconds']}s",
+        file=sys.stderr,
+    )
+    sys.exit(0 if r["gate"] else 1)
+
+
 def cmd_calibrate(a) -> None:
     """Judge each rule's bad and better examples; the bad one should fire that rule, the better one should not."""
     ledger = llm.Ledger(a.budget)
@@ -61,6 +82,7 @@ def cmd_calibrate(a) -> None:
 def cmd_run(a) -> None:
     ledger = llm.Ledger(a.budget)
     judge = None if a.judge == "none" else Judge(ledger, a.judge, reasoning=a.judge_reasoning)
+    guard = None if a.guard == "none" else Judge(ledger, a.guard, reasoning="low")
     cases = golden.load(a.cases)
     out = RUNS / a.name
     out.mkdir(parents=True, exist_ok=True)
@@ -68,7 +90,7 @@ def cmd_run(a) -> None:
 
     def one(case):
         if a.system == "teacher":
-            return cascade(case, ledger, judge, a.writer.split(","), rounds=a.rounds, prefill=a.prefill, growth=a.growth, max_chars=a.max_chars, reasoning=a.reasoning, tools=not a.no_tools, lint_rounds=a.lint_rounds)
+            return cascade(case, ledger, judge, a.writer.split(","), guard=guard, rounds=a.rounds, prefill=a.prefill, growth=a.growth, max_chars=a.max_chars, reasoning=a.reasoning, tools=not a.no_tools, lint_rounds=a.lint_rounds)
         if a.system == "baseline":
             return baseline(case, ledger, judge, a.writer, growth=a.growth, max_chars=a.max_chars, reasoning=a.reasoning)
         return original(case, judge, growth=a.growth, max_chars=a.max_chars)
@@ -140,7 +162,7 @@ def cmd_report(a) -> None:
         tot = lambda k: sum(len(r["eval"][k]) for r in rows.values())
         over = sum(1 for r in rows.values() if r["eval"]["over"])
         growth = sum(r["eval"]["chars"] / drafts[r["case"]] for r in rows.values() if r["case"] in drafts) / n
-        gate = sum(1 for r in rows.values() if passes_gate(r["eval"]))
+        gate = sum(1 for r in rows.values() if passes_gate(r["eval"]) and r.get("guard", 0) >= 0)
         print(f"| {run} | {len(rows)} | {gate} | {tot('lint') / n:.1f} | {tot('rules') / n:.1f} | {tot('missing') / n:.1f} | {tot('unverified') / n:.1f} | {over} | {growth:.2f} | {ledger['usd'] / n:.3f} |")
 
 
@@ -151,6 +173,16 @@ def main(argv=None) -> None:
     g = sub.add_parser("golden", help="fetch pull requests as golden cases: owner/repo#N")
     g.add_argument("refs", nargs="+")
     g.set_defaults(fn=cmd_golden)
+
+    w = sub.add_parser("rewrite", help="rewrite one pull request's description: owner/repo#N")
+    w.add_argument("ref")
+    w.add_argument("--writer", default=DEFAULT_WRITERS)
+    w.add_argument("--lint-rounds", type=int, default=6)
+    w.add_argument("--guard", default=DEFAULT_GUARD)
+    w.add_argument("--growth", type=float, default=1.1)
+    w.add_argument("--max-chars", type=int)
+    w.add_argument("--budget", type=float, default=1)
+    w.set_defaults(fn=cmd_rewrite)
 
     c = sub.add_parser("calibrate", help="test the judge on the examples in rules.yaml")
     c.add_argument("--judge", required=True)
@@ -166,6 +198,7 @@ def main(argv=None) -> None:
     r.add_argument("--judge", required=True, help="a model id, or none to run only the checks that need no model")
     r.add_argument("--reasoning", default="medium")
     r.add_argument("--judge-reasoning", default="low")
+    r.add_argument("--guard", default="none", help="a model that compares the result with the draft; a text that reads worse goes to the next writer")
     r.add_argument("--rounds", type=int, default=4, help="rounds with the judge; ignored with --judge none")
     r.add_argument("--lint-rounds", type=int, default=3, help="rounds after the judged ones that repair only the gate")
     r.add_argument("--prefill", action="store_true")

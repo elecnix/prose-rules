@@ -38,6 +38,29 @@ def _cv(values: list[int]) -> float:
     return math.sqrt(sum((v - mean) ** 2 for v in values) / len(values)) / mean if mean else 0.0
 
 
+def length_fixes(lengths: list[int], threshold: float, margin: float = 0.03) -> list[tuple[tuple[str, int], list[int]]]:
+    """Single edits that lift the coefficient of variation past the threshold: join two neighbours, or split one."""
+    out = []
+    for i in range(len(lengths)):
+        if i + 1 < len(lengths) and lengths[i] + lengths[i + 1] <= 25:  # sentence-length-budget
+            joined = lengths[:i] + [lengths[i] + lengths[i + 1]] + lengths[i + 2 :]
+            if _cv(joined) >= threshold + margin:
+                out.append((("join", i), joined))
+        if lengths[i] >= 12:
+            split = lengths[:i] + [4, lengths[i] - 4] + lengths[i + 1 :]
+            if _cv(split) >= threshold + margin:
+                out.append((("split", i), split))
+    out.sort(key=lambda e: -_cv(e[1]))
+    return out[:3]
+
+
+def _describe(edit: tuple[str, int], texts: list[str]) -> str:
+    kind, i = edit
+    if kind == "join":
+        return f'join "{_head(texts[i], 5)}" with the next sentence, "{_head(texts[i + 1], 5)}"'
+    return f'split a 3 to 5 word sentence off "{_head(texts[i], 5)}"'
+
+
 def _label(section: str) -> str:
     return _head(section.split("\n", 1)[0], 6)
 
@@ -61,11 +84,17 @@ def section_hints(text: str) -> dict[str, list[str]]:
                     )
                     break
 
-        lengths = [len(s.split()) for s in sentences if len(s.split()) >= 3]
+        counted = [s for s in sentences if len(s.split()) >= 3]
+        lengths = [len(s.split()) for s in counted]
         if len(lengths) >= 5 and sum(lengths) / len(lengths) >= 12 and _cv(lengths) < 0.30:
+            fixes = length_fixes(lengths, 0.30)
+            advice = (
+                "Any one of these edits clears it: " + "; or ".join(_describe(e, counted) for e, _ in fixes) + ". Change nothing else in the section."
+                if fixes
+                else "Make one of them much shorter (under 8 words) or join two into one longer sentence."
+            )
             out.setdefault("SentenceLengthVariance", []).append(
-                f"In {where}, the sentences run {', '.join(map(str, lengths))} words: too even. "
-                "Make one of them much shorter (under 8 words) or join two into one longer sentence."
+                f"In {where}, the sentences run {', '.join(map(str, lengths))} words: too even. " + advice
             )
 
         paragraphs = [p.strip() for p in re.split(r"\n{2,}", _clean(section)) if p.strip()]

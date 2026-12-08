@@ -23,7 +23,8 @@ def evaluate(case: Case, text: str, judge: Judge | None, cap: int) -> dict:
     missing = facts.missing(case.draft, text)
     unverified = [n for n in facts.new_names(case.draft, text) if not repo.contains(n)]
     over = max(0, len(text) - cap)
-    score = len(found_lint) + len(found_rules) + W_MISSING * len(missing) + W_UNVERIFIED * len(unverified) + (W_OVER if over else 0)
+    self_refs = facts.self_references(text)
+    score = len(self_refs) + len(found_lint) + len(found_rules) + W_MISSING * len(missing) + W_UNVERIFIED * len(unverified) + (W_OVER if over else 0)
     fired = {f.check.rsplit(".", 1)[-1] for f in found_lint}
     exact = {k: v for k, v in hints.section_hints(text).items() if k in fired}
     return {
@@ -33,6 +34,7 @@ def evaluate(case: Case, text: str, judge: Judge | None, cap: int) -> dict:
         "rules": found_rules,
         "missing": missing,
         "unverified": unverified,
+        "self_refs": self_refs,
         "chars": len(text),
         "cap": cap,
         "over": over,
@@ -41,7 +43,7 @@ def evaluate(case: Case, text: str, judge: Judge | None, cap: int) -> dict:
 
 def passes_gate(ev: dict) -> bool:
     """What must hold before a text ships: a clean linter, every fact kept, no invented name, and the cap."""
-    return not ev["lint"] and not ev["missing"] and not ev["unverified"] and not ev["over"]
+    return not ev["lint"] and not ev["missing"] and not ev["unverified"] and not ev["over"] and not ev.get("self_refs")
 
 
 def better(a: dict, b: dict) -> bool:
@@ -69,6 +71,8 @@ def feedback(ev: dict) -> str:
         lines.append(f'- rule {v["rule"]}: "{v["quote"]}". Fix: {v["fix"]}')
     if ev["missing"]:
         lines.append("- The draft has these and your version lost them; put each back: " + ", ".join(ev["missing"]))
+    if ev.get("self_refs"):
+        lines.append("- rule no-self-reference: say what the software does, not what the text or the pull request does. Rewrite: " + ", ".join(f'"{x}"' for x in ev["self_refs"]))
     if ev["unverified"]:
         lines.append("- The code does not contain these code spans; remove or correct them: " + ", ".join(ev["unverified"]))
     if ev["over"]:
@@ -156,15 +160,27 @@ def original(case: Case, judge: Judge, *, growth: float, max_chars: int | None) 
     return {"case": case.id, "system": "original", "model": "", "text": case.draft, "final": case.body, "eval": evaluate(case, case.draft, judge, cap), "seconds": 0}
 
 
-def cascade(case: Case, ledger: llm.Ledger, judge: Judge | None, models: list[str], **kw) -> dict:
-    """Try each writer in turn, cheapest first, and stop at the first text that passes the gate."""
+def cascade(case: Case, ledger: llm.Ledger, judge: Judge | None, models: list[str], guard: Judge | None = None, **kw) -> dict:
+    """Try each writer in turn, cheapest first, and stop at the first text that passes the gate.
+
+    With a guard, a text must also read at least as well as the draft, judged in both orders.
+    """
     tried, best, seconds = [], None, 0.0
     for model in models:
         r = teach(case, ledger, judge, model, **kw)
         tried.append(model)
         seconds += r.get("seconds", 0.0)
-        if best is None or better(r, best):
+        if r["gate"] and guard is not None:
+            r["guard"] = guard.prefer(r["text"], case.draft)
+            r["gate"] = r["guard"] >= 0
+        if best is None or better_result(r, best):
             best = r
         if r["gate"]:
             break
     return {**best, "attempts": tried, "seconds": round(seconds, 1)}
+
+
+def better_result(a: dict, b: dict) -> bool:
+    if a["gate"] != b["gate"]:
+        return a["gate"]
+    return better(a, b)

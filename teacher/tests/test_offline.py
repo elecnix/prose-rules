@@ -187,3 +187,64 @@ def test_cascade_returns_the_best_attempt_when_none_passes(monkeypatch):
     monkeypatch.setattr(pipeline, "teach", fake_teach)
     got = pipeline.cascade(Case("x", "o/r", 1, "t", "body", "", "", ""), None, None, ["a", "b"])
     assert got["model"] == "b" and not got["gate"]
+
+
+def test_self_reference_finds_the_phrases_the_rule_lists_outside_code():
+    text = "This PR adds a check. The check's run on this pull request proves it. `this change` is code. This section explains."
+    assert facts.self_references(text) == ["This PR", "this pull request", "This section"]
+
+
+def test_gate_refuses_a_self_reference():
+    assert not pipeline.passes_gate(_ev(self_refs=["this PR"]))
+
+
+def test_length_hint_names_an_edit_that_clears_the_threshold():
+    sentences = [
+        "Each phrase now records which kind of evidence denies it and the checker reads that kind before it drops a finding",
+        "The checker keeps a finding that names a helper",
+        "A finding that names a call site is kept when the definition is absent from the file",
+        "The new field is filled for every phrase in the table and read by the checker at the end",
+        "The tests cover each shape with one phrase and one finding and they failed before the change was made",
+    ]
+    text = "Intro line.\n\n" + ". ".join(sentences) + "."
+    hint = hints.section_hints(text)["SentenceLengthVariance"][0]
+    assert "Any one of these edits clears it" in hint
+    assert "join" in hint or "split" in hint
+
+
+def test_suggested_edit_really_clears_the_threshold():
+    lengths = [20, 9, 15, 17, 20]
+    for new in hints.length_fixes(lengths, 0.30):
+        assert hints._cv(new[1]) >= 0.30
+
+
+def test_no_suggested_join_breaks_the_sentence_length_budget():
+    for (kind, i), new in hints.length_fixes([20, 9, 15, 17, 20], 0.30):
+        assert kind != "join" or max(new) <= 25
+
+
+class _Guard:
+    def __init__(self, verdicts):
+        self.verdicts = verdicts
+
+    def prefer(self, x, y):
+        return self.verdicts[x]
+
+
+def test_cascade_escalates_when_the_guard_prefers_the_draft(monkeypatch):
+    def fake_teach(case, ledger, judge, model, **kw):
+        return {"case": case.id, "model": model, "text": model, "gate": True, "eval": _ev(), "seconds": 1.0, "history": []}
+
+    monkeypatch.setattr(pipeline, "teach", fake_teach)
+    case = Case("x", "o/r", 1, "t", "body", "", "", "")
+    got = pipeline.cascade(case, None, None, ["a", "b"], guard=_Guard({"a": -1, "b": 0}))
+    assert got["model"] == "b" and got["attempts"] == ["a", "b"] and got["guard"] == 0 and got["gate"]
+
+
+def test_a_text_the_guard_rejects_does_not_pass(monkeypatch):
+    def fake_teach(case, ledger, judge, model, **kw):
+        return {"case": case.id, "model": model, "text": model, "gate": True, "eval": _ev(), "seconds": 1.0, "history": []}
+
+    monkeypatch.setattr(pipeline, "teach", fake_teach)
+    got = pipeline.cascade(Case("x", "o/r", 1, "t", "body", "", "", ""), None, None, ["a"], guard=_Guard({"a": -1}))
+    assert not got["gate"] and got["guard"] == -1

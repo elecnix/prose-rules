@@ -10,6 +10,7 @@ SYSTEM = """You rewrite a pull request description so a reader who is new to the
 - Add no claim the draft or the code does not support. A name you put in a code span must exist in the code.
 - Stay under {max_chars} characters. A precise sentence beats two fragments.
 - No em dashes and no stock AI vocabulary such as robust, seamless or delve: a linter rejects them.
+- When you fix a finding, keep every sentence natural. Never repeat a claim or bend the grammar to pass a check.
 - Read the code with the tools when the draft leaves unclear who acts, what a word points at, or where a change happens.
 - Finish by calling submit with the whole description in Markdown, without the title.
 {precedence}
