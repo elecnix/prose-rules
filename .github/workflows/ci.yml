@@ -2,10 +2,10 @@ name: ci
 
 on:
   pull_request:
-    paths: ["prose_teacher/**", "tests/**", "rules.yaml", "pyproject.toml", "uv.lock", ".github/workflows/**"]
+    paths: ["prosepass/**", "tests/**", "rules.yaml", "pyproject.toml", "uv.lock", ".github/workflows/**"]
   push:
     branches: [main]
-    paths: ["prose_teacher/**", "tests/**", "rules.yaml", "pyproject.toml", "uv.lock", ".github/workflows/**"]
+    paths: ["prosepass/**", "tests/**", "rules.yaml", "pyproject.toml", "uv.lock", ".github/workflows/**"]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -27,6 +27,6 @@ jobs:
       - name: The wheel carries the rules and the Vale styles
         run: |
           uv build
-          unzip -l dist/*.whl | grep -q 'prose_teacher/rules.yaml'
-          unzip -l dist/*.whl | grep -q 'prose_teacher/vale/styles/ai-tells/'
-          uvx --from dist/*.whl prose-teacher lint README.md
+          unzip -l dist/*.whl | grep -q 'prosepass/rules.yaml'
+          unzip -l dist/*.whl | grep -q 'prosepass/vale/styles/ai-tells/'
+          uvx --from dist/*.whl prosepass lint README.md

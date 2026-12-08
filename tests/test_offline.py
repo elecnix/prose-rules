@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from prose_teacher import facts, lint, rules, judge
-from prose_teacher.tools import Repo, ToolError
+from prosepass import facts, lint, rules, judge
+from prosepass.tools import Repo, ToolError
 
 
 def test_rules_load_every_rule_with_a_test_and_an_example():
@@ -98,8 +98,8 @@ def test_repo_refuses_a_path_outside_the_tree(repo: Repo):
         repo.read_file("/etc/passwd")
 
 
-from prose_teacher.golden import Case
-from prose_teacher import pipeline
+from prosepass.golden import Case
+from prosepass import pipeline
 
 
 @pytest.mark.parametrize(
@@ -139,7 +139,7 @@ def test_a_version_that_passes_the_gate_beats_a_lower_score_that_does_not():
     assert not pipeline.better(ungated, gated)
 
 
-from prose_teacher import hints
+from prosepass import hints
 
 
 def test_hint_names_the_repeated_opening_word_and_its_sentences():

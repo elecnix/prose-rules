@@ -74,7 +74,7 @@ def _models(a) -> tuple[list[str], str | None]:
             raise ValueError("--local needs --writer with a model the server has, such as --writer qwen3.5:9b")
         return a.writer.split(","), (None if a.guard in (None, "none") else a.guard)
     if llm.is_local() and not a.writer:
-        raise ValueError("PROSE_TEACHER_BASE_URL is set, so name a model the server has with --writer")
+        raise ValueError("PROSEPASS_BASE_URL is set, so name a model the server has with --writer")
     auth.api_key()  # sign in before any work starts
     return (a.writer or DEFAULT_WRITERS).split(","), (None if a.guard == "none" else (a.guard or DEFAULT_GUARD))
 
@@ -297,8 +297,8 @@ def cmd_report(a) -> None:
 
 
 def main(argv=None) -> None:
-    p = argparse.ArgumentParser(prog="prose-teacher", description="Rewrite Markdown prose until Vale passes, the facts survive, and it reads better than the draft.")
-    p.add_argument("--version", action="version", version=f"prose-teacher {__version__}")
+    p = argparse.ArgumentParser(prog="prosepass", description="Rewrite Markdown prose until Vale passes, the facts survive, and it reads better than the draft.")
+    p.add_argument("--version", action="version", version=f"prosepass {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     g = sub.add_parser("golden", help="fetch pull requests as golden cases: owner/repo#N")
@@ -404,10 +404,10 @@ def main(argv=None) -> None:
         print(f"stopped: {e}", file=sys.stderr)
         sys.exit(3)
     except APIError as e:
-        print(f"prose-teacher: OpenRouter refused the request: {e}", file=sys.stderr)
+        print(f"prosepass: OpenRouter refused the request: {e}", file=sys.stderr)
         sys.exit(2)
     except (auth.NoKey, lint.LintError, ValueError) as e:
-        print(f"prose-teacher: {e}", file=sys.stderr)
+        print(f"prosepass: {e}", file=sys.stderr)
         sys.exit(2)
 
 

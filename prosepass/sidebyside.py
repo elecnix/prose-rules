@@ -425,7 +425,7 @@ def page(pairs: list[Pair], handle: str | None, date: str, cost_note: str) -> st
 </div>
 {legend}
 {"".join(sections)}
-<p class="note">The texts come from the runs <code>final-dev</code> and <code>final-heldout</code> under <code>~/.cache/prose-teacher/runs</code>. Signature lines are left out of both sides, because the program copies them unchanged. Rows are aligned by word overlap, so an alignment is a best guess where the rewrite reordered sentences.</p>
+<p class="note">The texts come from the runs <code>final-dev</code> and <code>final-heldout</code> under <code>~/.cache/prosepass/runs</code>. Signature lines are left out of both sides, because the program copies them unchanged. Rows are aligned by word overlap, so an alignment is a best guess where the rewrite reordered sentences.</p>
 </main></div>
 <script>{RAIL_JS}</script>
 </body></html>

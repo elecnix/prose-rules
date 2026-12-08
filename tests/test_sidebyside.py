@@ -1,4 +1,4 @@
-from prose_teacher import sidebyside as sb
+from prosepass import sidebyside as sb
 
 
 def test_units_split_sentences_and_keep_blocks_whole():

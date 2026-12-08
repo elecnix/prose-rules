@@ -59,7 +59,7 @@ class Ledger:
 LOCAL_URL = "http://localhost:11434/v1"
 
 _client: OpenAI | None = None
-_base_url: str | None = os.environ.get("PROSE_TEACHER_BASE_URL") or None
+_base_url: str | None = os.environ.get("PROSEPASS_BASE_URL") or None
 
 
 def configure(base_url: str | None) -> None:
@@ -76,9 +76,9 @@ def client() -> OpenAI:
     global _client
     if _client is None:
         if _base_url:
-            _client = OpenAI(base_url=_base_url, api_key=os.environ.get("PROSE_TEACHER_API_KEY", "local"), timeout=900, max_retries=1)
+            _client = OpenAI(base_url=_base_url, api_key=os.environ.get("PROSEPASS_API_KEY", "local"), timeout=900, max_retries=1)
         else:
-            _client = OpenAI(base_url=BASE_URL, api_key=auth.api_key(), timeout=300, max_retries=3, default_headers={"X-Title": "prose-teacher", "HTTP-Referer": "https://github.com/elecnix/prose-rules"})
+            _client = OpenAI(base_url=BASE_URL, api_key=auth.api_key(), timeout=300, max_retries=3, default_headers={"X-Title": "prosepass", "HTTP-Referer": "https://github.com/elecnix/prosepass"})
     return _client
 
 

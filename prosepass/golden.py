@@ -13,7 +13,7 @@ from . import github
 from .doc import Doc
 from .tools import Repo
 
-CACHE = Path(os.environ.get("PROSE_TEACHER_CACHE", Path.home() / ".cache/prose-teacher"))
+CACHE = Path(os.environ.get("PROSEPASS_CACHE", Path.home() / ".cache/prosepass"))
 GOLDEN = CACHE / "golden"
 
 @dataclass

@@ -32,13 +32,13 @@ class Finding:
 
 
 def config_path() -> Path:
-    named = os.environ.get("PROSE_TEACHER_VALE_CONFIG")
+    named = os.environ.get("PROSEPASS_VALE_CONFIG")
     return Path(named).expanduser() if named else BUNDLED
 
 
 def vale_binary() -> str | None:
     """The vale beside this interpreter (the PyPI `vale` package installs it there), else the one on PATH."""
-    named = os.environ.get("PROSE_TEACHER_VALE")
+    named = os.environ.get("PROSEPASS_VALE")
     if named:
         return named
     beside = Path(sys.executable).parent / "vale"
@@ -59,7 +59,7 @@ def parse(output: str) -> list[Finding]:
 def lint(text: str, config: Path | None = None) -> list[Finding]:
     binary = vale_binary()
     if not binary:
-        raise LintError("vale is not installed; install prose-teacher with pip or uv, which brings it, or put vale on PATH")
+        raise LintError("vale is not installed; install prosepass with pip or uv, which brings it, or put vale on PATH")
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "text.md"
         path.write_text(text)
