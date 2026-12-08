@@ -17,7 +17,7 @@ CACHE = Path(os.environ.get("PROSE_TEACHER_CACHE", Path.home() / ".cache/prose-t
 GOLDEN = CACHE / "golden"
 
 HEAD_LINE = re.compile(r"^From: .*$")
-TAIL_LINE = re.compile(r"^(🤖 Generated with .*|Co-[Aa]uthored-[Bb]y: .*)$")
+TAIL_LINE = re.compile(r"^(🤖 Generated with .*|Co-[Aa]uthored-[Bb]y: .*|Signed( by |: ).*|— .*|.*🤖|---)$")
 
 
 @dataclass

@@ -3,7 +3,7 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import facts, lint, llm, rules
+from . import facts, hints, lint, llm, rules
 from .golden import Case
 from .judge import Judge
 from .writer import Writer, user_prompt
@@ -13,18 +13,22 @@ from .writer import Writer, user_prompt
 W_MISSING, W_UNVERIFIED, W_OVER = 5, 3, 10
 
 
-def evaluate(case: Case, text: str, judge: Judge, cap: int) -> dict:
+def evaluate(case: Case, text: str, judge: Judge | None, cap: int) -> dict:
+    """Score a text. With no judge, only the checks that need no model run."""
     with ThreadPoolExecutor(2) as pool:
         f_lint = pool.submit(lint.lint, text)
-        f_rules = pool.submit(judge.check, text)
-        found_lint, found_rules = f_lint.result(), f_rules.result()
+        f_rules = pool.submit(judge.check, text) if judge else None
+        found_lint, found_rules = f_lint.result(), (f_rules.result() if f_rules else [])
     repo = case.code()
     missing = facts.missing(case.draft, text)
     unverified = [n for n in facts.new_names(case.draft, text) if not repo.contains(n)]
     over = max(0, len(text) - cap)
     score = len(found_lint) + len(found_rules) + W_MISSING * len(missing) + W_UNVERIFIED * len(unverified) + (W_OVER if over else 0)
+    fired = {f.check.rsplit(".", 1)[-1] for f in found_lint}
+    exact = {k: v for k, v in hints.section_hints(text).items() if k in fired}
     return {
         "score": score,
+        "hints": exact,
         "lint": [{"line": f.line, "check": f.check, "message": f.message, "quote": f.quote(text)} for f in found_lint],
         "rules": found_rules,
         "missing": missing,
@@ -35,14 +39,32 @@ def evaluate(case: Case, text: str, judge: Judge, cap: int) -> dict:
     }
 
 
+def passes_gate(ev: dict) -> bool:
+    """What must hold before a text ships: a clean linter, every fact kept, no invented name, and the cap."""
+    return not ev["lint"] and not ev["missing"] and not ev["unverified"] and not ev["over"]
+
+
+def better(a: dict, b: dict) -> bool:
+    ga, gb = passes_gate(a["eval"]), passes_gate(b["eval"])
+    if ga != gb:
+        return ga
+    return a["eval"]["score"] < b["eval"]["score"]
+
+
 def counts(ev: dict) -> dict:
     return {k: (len(ev[k]) if isinstance(ev[k], list) else ev[k]) for k in ("score", "lint", "rules", "missing", "unverified", "chars", "over")}
 
 
 def feedback(ev: dict) -> str:
     lines = ["Your last version has these faults. Fix them, keep everything else, and call submit again with the whole description."]
+    exact = ev.get("hints", {})
     for f in ev["lint"]:
+        if f["check"].rsplit(".", 1)[-1] in exact:
+            continue
         lines.append(f'- linter {f["check"]}, line {f["line"]} "{f["quote"]}": {f["message"]}')
+    for check, notes in exact.items():
+        for note in notes:
+            lines.append(f"- linter {check}: {note}")
     for v in ev["rules"]:
         lines.append(f'- rule {v["rule"]}: "{v["quote"]}". Fix: {v["fix"]}')
     if ev["missing"]:
@@ -59,21 +81,36 @@ def cap_for(case: Case, growth: float, max_chars: int | None) -> int:
     return min(cap, max_chars) if max_chars else cap
 
 
-def teach(case: Case, ledger: llm.Ledger, judge: Judge, model: str, *, rounds: int, prefill: bool, growth: float, max_chars: int | None, reasoning: str | None, tools: bool = True) -> dict:
+def teach(case: Case, ledger: llm.Ledger, judge: Judge | None, model: str, *, rounds: int, prefill: bool, growth: float, max_chars: int | None, reasoning: str | None, tools: bool = True, lint_rounds: int = 3) -> dict:
+    """Judged rounds first, then rounds that only repair the gate: the linter, the facts and the cap."""
     started = time.time()
     cap = cap_for(case, growth, max_chars)
     writer = Writer(ledger, model, case.code(), case.title, case.draft, cap, prefill=prefill, reasoning=reasoning, tools=tools)
+    judged = rounds if judge else 0
     text = writer.run()
     history, best, stall = [], None, 0
-    for r in range(1, rounds + 1):
-        ev = evaluate(case, text, judge, cap)
-        history.append({"round": r, **counts(ev)})
-        if best is None or ev["score"] < best["eval"]["score"]:
-            best, stall = {"round": r, "text": text, "eval": ev}, 0
+    for r in range(1, judged + lint_rounds + 1):
+        use_judge = r <= judged
+        ev = evaluate(case, text, judge if use_judge else None, cap)
+        cand = {"round": r, "text": text, "eval": ev}
+        history.append({"round": r, "judged": use_judge, "gate": passes_gate(ev), **counts(ev)})
+        if best is None or better(cand, best):
+            best, stall = cand, 0
         else:
             stall += 1
-        if ev["score"] == 0 or stall >= 2 or r == rounds:
+        if use_judge:
+            if ev["score"] == 0 or (stall >= 2 and passes_gate(best["eval"])):
+                break
+            if r == judged and passes_gate(best["eval"]):
+                break
+        elif passes_gate(best["eval"]):
             break
+        if r == judged + lint_rounds:
+            break
+        if r == judged and best["text"] is not text:
+            # The repair rounds start from the best version, not from a later one that scored worse.
+            text = writer.revise("Go back to this version and repair it.\n<version>\n" + best["text"] + "\n</version>\n\n" + feedback(best["eval"]))
+            continue
         text = writer.revise(feedback(ev))
     return {
         "case": case.id,
@@ -82,6 +119,7 @@ def teach(case: Case, ledger: llm.Ledger, judge: Judge, model: str, *, rounds: i
         "text": best["text"],
         "final": case.assemble(best["text"]),
         "eval": best["eval"],
+        "gate": passes_gate(best["eval"]),
         "best_round": best["round"],
         "history": history,
         "tool_calls": writer.tool_calls,
@@ -116,3 +154,17 @@ def baseline(case: Case, ledger: llm.Ledger, judge: Judge, model: str, *, growth
 def original(case: Case, judge: Judge, *, growth: float, max_chars: int | None) -> dict:
     cap = cap_for(case, growth, max_chars)
     return {"case": case.id, "system": "original", "model": "", "text": case.draft, "final": case.body, "eval": evaluate(case, case.draft, judge, cap), "seconds": 0}
+
+
+def cascade(case: Case, ledger: llm.Ledger, judge: Judge | None, models: list[str], **kw) -> dict:
+    """Try each writer in turn, cheapest first, and stop at the first text that passes the gate."""
+    tried, best, seconds = [], None, 0.0
+    for model in models:
+        r = teach(case, ledger, judge, model, **kw)
+        tried.append(model)
+        seconds += r.get("seconds", 0.0)
+        if best is None or better(r, best):
+            best = r
+        if r["gate"]:
+            break
+    return {**best, "attempts": tried, "seconds": round(seconds, 1)}

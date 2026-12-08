@@ -96,3 +96,94 @@ def test_repo_refuses_a_path_outside_the_tree(repo: Repo):
         repo.read_file("../../etc/passwd")
     with pytest.raises(ToolError):
         repo.read_file("/etc/passwd")
+
+
+from prose_teacher.golden import Case
+from prose_teacher import pipeline
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "— [gleaming-sheep-49](https://github.com/elecnix/pi-agent-name) 🤖",
+        "— rainy-mule-55 🤖",
+        "[zealous-ocelot-91](https://github.com/elecnix/pi-agent-name) 🤖",
+        "🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nSigned by Claude (Opus 5.5) for the operator",
+        "Signed: quota-c agent\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    ],
+)
+def test_case_sets_aside_every_signature_form(tail):
+    c = Case("x", "o/r", 1, "t", f"From: someone\n\nThe body.\n\n{tail}\n", "", "", "")
+    assert c.draft == "The body."
+    assert c.assemble("New body.").startswith("From: someone\n\nNew body.\n\n")
+
+
+def _ev(**kw):
+    base = {"score": 0, "lint": [], "rules": [], "missing": [], "unverified": [], "chars": 10, "cap": 20, "over": 0}
+    base.update(kw)
+    return base
+
+
+def test_gate_needs_a_clean_linter_kept_facts_and_the_cap():
+    assert pipeline.passes_gate(_ev(rules=[{"rule": "x"}]))
+    assert not pipeline.passes_gate(_ev(lint=[{"check": "x"}]))
+    assert not pipeline.passes_gate(_ev(missing=["300"]))
+    assert not pipeline.passes_gate(_ev(unverified=["a_b"]))
+    assert not pipeline.passes_gate(_ev(over=3))
+
+
+def test_a_version_that_passes_the_gate_beats_a_lower_score_that_does_not():
+    gated = {"eval": _ev(score=4, rules=[1, 2, 3, 4])}
+    ungated = {"eval": _ev(score=1, lint=[1])}
+    assert pipeline.better(gated, ungated)
+    assert not pipeline.better(ungated, gated)
+
+
+from prose_teacher import hints
+
+
+def test_hint_names_the_repeated_opening_word_and_its_sentences():
+    text = "## Why\n\nThe hub polls. The daemon waits for the budget. The cache keeps rows. One run ends here now. The worker exits. Each call costs one point.\n"
+    got = hints.section_hints(text)
+    assert "SentenceStartRepetition" in got
+    hint = got["SentenceStartRepetition"][0]
+    assert '"the"' in hint and "4 of 6" in hint and "The hub polls" in hint
+
+
+def test_hint_reports_uniform_sentence_lengths():
+    s = "The worker reads one row from the table and writes the result back to the cache for later. "
+    text = "Intro\n\n" + s * 5
+    got = hints.section_hints(text)
+    assert "SentenceLengthVariance" in got
+    assert "19, 18, 18, 18, 18" in got["SentenceLengthVariance"][0]
+
+
+def test_no_hint_for_a_varied_section():
+    text = "## A\n\nThe hub polls every minute while the budget lasts. It stops. A daemon on another machine shares the same budget and slows down with it."
+    assert hints.section_hints(text) == {}
+
+
+def test_cascade_stops_at_the_first_writer_that_passes_the_gate(monkeypatch):
+    calls = []
+
+    def fake_teach(case, ledger, judge, model, **kw):
+        calls.append(model)
+        ok = model == "b"
+        return {"case": case.id, "system": "teacher", "model": model, "text": model, "gate": ok,
+                "eval": _ev(lint=[] if ok else [{"check": "x"}]), "seconds": 1.0, "history": []}
+
+    monkeypatch.setattr(pipeline, "teach", fake_teach)
+    case = Case("x", "o/r", 1, "t", "body", "", "", "")
+    got = pipeline.cascade(case, None, None, ["a", "b", "c"])
+    assert calls == ["a", "b"]
+    assert got["model"] == "b" and got["gate"] and got["attempts"] == ["a", "b"] and got["seconds"] == 2.0
+
+
+def test_cascade_returns_the_best_attempt_when_none_passes(monkeypatch):
+    def fake_teach(case, ledger, judge, model, **kw):
+        n = {"a": 3, "b": 1}[model]
+        return {"case": case.id, "model": model, "text": model, "gate": False, "eval": _ev(score=n, lint=[1] * n), "seconds": 1.0, "history": []}
+
+    monkeypatch.setattr(pipeline, "teach", fake_teach)
+    got = pipeline.cascade(Case("x", "o/r", 1, "t", "body", "", "", ""), None, None, ["a", "b"])
+    assert got["model"] == "b" and not got["gate"]

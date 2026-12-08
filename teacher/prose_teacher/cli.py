@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import golden, llm, rules
 from .judge import Judge
-from .pipeline import baseline, original, teach
+from .pipeline import baseline, cascade, evaluate, original, passes_gate
 
 RUNS = golden.CACHE / "runs"
 
@@ -60,7 +60,7 @@ def cmd_calibrate(a) -> None:
 
 def cmd_run(a) -> None:
     ledger = llm.Ledger(a.budget)
-    judge = Judge(ledger, a.judge, reasoning=a.judge_reasoning)
+    judge = None if a.judge == "none" else Judge(ledger, a.judge, reasoning=a.judge_reasoning)
     cases = golden.load(a.cases)
     out = RUNS / a.name
     out.mkdir(parents=True, exist_ok=True)
@@ -68,7 +68,7 @@ def cmd_run(a) -> None:
 
     def one(case):
         if a.system == "teacher":
-            return teach(case, ledger, judge, a.writer, rounds=a.rounds, prefill=a.prefill, growth=a.growth, max_chars=a.max_chars, reasoning=a.reasoning, tools=not a.no_tools)
+            return cascade(case, ledger, judge, a.writer.split(","), rounds=a.rounds, prefill=a.prefill, growth=a.growth, max_chars=a.max_chars, reasoning=a.reasoning, tools=not a.no_tools, lint_rounds=a.lint_rounds)
         if a.system == "baseline":
             return baseline(case, ledger, judge, a.writer, growth=a.growth, max_chars=a.max_chars, reasoning=a.reasoning)
         return original(case, judge, growth=a.growth, max_chars=a.max_chars)
@@ -91,6 +91,27 @@ def cmd_run(a) -> None:
     print(out)
 
 
+def cmd_rescore(a) -> None:
+    """Judge every final text of a run with one judge, so runs compare on the same footing."""
+    ledger = llm.Ledger(a.budget)
+    judge = Judge(ledger, a.judge, reasoning=a.judge_reasoning)
+    cases = {c.id: c for c in golden.load()}
+    src = _load(a.run)
+    out = RUNS / f"{a.run}@{a.judge.split('/')[-1]}"
+    out.mkdir(parents=True, exist_ok=True)
+
+    def one(row):
+        case = cases[row["case"]]
+        return {**row, "eval": evaluate(case, row["text"], judge, row["eval"]["cap"])}
+
+    with ThreadPoolExecutor(a.jobs) as pool:
+        rows = list(pool.map(one, src.values()))
+    (out / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    old = json.loads((RUNS / a.run / "ledger.json").read_text()) if (RUNS / a.run / "ledger.json").exists() else {}
+    (out / "ledger.json").write_text(json.dumps(old, indent=1))
+    print(out.name, f"judge ${ledger.spent_usd:.3f}")
+
+
 def _load(run: str) -> dict:
     rows = [json.loads(line) for line in (RUNS / run / "results.jsonl").read_text().splitlines() if line.strip()]
     return {r["case"]: r for r in rows if "error" not in r}
@@ -109,8 +130,8 @@ def cmd_compare(a) -> None:
 
 
 def cmd_report(a) -> None:
-    print("| run | cases | lint | rule findings | lost facts | invented names | over cap | chars vs draft | usd per case |")
-    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    print("| run | cases | gate passed | lint | rule findings | lost facts | invented names | over cap | chars vs draft | usd per case |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for run in a.runs:
         rows = _load(run)
         ledger = json.loads((RUNS / run / "ledger.json").read_text()) if (RUNS / run / "ledger.json").exists() else {"usd": 0}
@@ -119,7 +140,8 @@ def cmd_report(a) -> None:
         tot = lambda k: sum(len(r["eval"][k]) for r in rows.values())
         over = sum(1 for r in rows.values() if r["eval"]["over"])
         growth = sum(r["eval"]["chars"] / drafts[r["case"]] for r in rows.values() if r["case"] in drafts) / n
-        print(f"| {run} | {len(rows)} | {tot('lint') / n:.1f} | {tot('rules') / n:.1f} | {tot('missing') / n:.1f} | {tot('unverified') / n:.1f} | {over} | {growth:.2f} | {ledger['usd'] / n:.3f} |")
+        gate = sum(1 for r in rows.values() if passes_gate(r["eval"]))
+        print(f"| {run} | {len(rows)} | {gate} | {tot('lint') / n:.1f} | {tot('rules') / n:.1f} | {tot('missing') / n:.1f} | {tot('unverified') / n:.1f} | {over} | {growth:.2f} | {ledger['usd'] / n:.3f} |")
 
 
 def main(argv=None) -> None:
@@ -140,11 +162,12 @@ def main(argv=None) -> None:
     r = sub.add_parser("run", help="rewrite the golden cases with one system")
     r.add_argument("system", choices=["teacher", "baseline", "original"])
     r.add_argument("--name", required=True)
-    r.add_argument("--writer", default="")
-    r.add_argument("--judge", required=True)
+    r.add_argument("--writer", default="", help="a model id, or several separated by commas: each runs only when the one before fails the gate")
+    r.add_argument("--judge", required=True, help="a model id, or none to run only the checks that need no model")
     r.add_argument("--reasoning", default="medium")
     r.add_argument("--judge-reasoning", default="low")
-    r.add_argument("--rounds", type=int, default=4)
+    r.add_argument("--rounds", type=int, default=4, help="rounds with the judge; ignored with --judge none")
+    r.add_argument("--lint-rounds", type=int, default=3, help="rounds after the judged ones that repair only the gate")
     r.add_argument("--prefill", action="store_true")
     r.add_argument("--no-tools", action="store_true")
     r.add_argument("--growth", type=float, default=1.1, help="cap as a multiple of the draft's length")
@@ -162,6 +185,14 @@ def main(argv=None) -> None:
     m.add_argument("--jobs", type=int, default=8)
     m.add_argument("--budget", type=float, default=5)
     m.set_defaults(fn=cmd_compare)
+
+    s = sub.add_parser("rescore", help="judge a run's final texts again with one judge")
+    s.add_argument("run")
+    s.add_argument("--judge", required=True)
+    s.add_argument("--judge-reasoning", default="low")
+    s.add_argument("--jobs", type=int, default=8)
+    s.add_argument("--budget", type=float, default=3)
+    s.set_defaults(fn=cmd_rescore)
 
     t = sub.add_parser("report", help="a Markdown table over runs")
     t.add_argument("runs", nargs="+")
