@@ -1,6 +1,6 @@
 [project]
 name = "prosepass"
-version = "0.1.0"
+version = "0.2.0"
 description = "Rewrite Markdown prose until Vale passes, every fact survives, and the text reads better than the draft."
 readme = "README.md"
 license = "MIT"
