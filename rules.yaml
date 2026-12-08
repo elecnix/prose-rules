@@ -6,7 +6,9 @@
 #                document. More than one level means it holds at each one.
 #   aims         what the rule is trying to achieve
 #   test         how to catch a violation while drafting
-#   source       the standard that states the same thing, where one does
+#   source       where the rule came from: a standard with its clause, or the
+#                failing draft and the symptom it showed. A rule with no trace
+#                is a preference, so every rule carries one.
 #   examples     one or more pairs: bad, better, and why the second is better
 #
 # Levels are what let rules at different scales share one file. A rule that
@@ -50,12 +52,19 @@ sources:
     title: PlainLanguage.gov, United States federal plain language guidance
     url: https://www.plainlanguage.gov/guidelines/
 
+  - id: draft
+    title: A draft that failed review, kept here with invented names and values
+    note: These rules were found in real drafts, so the trace names the symptom rather than a standard.
+
 rules:
   - id: ownership
-    levels: [sentence]
     title: Put the property on the thing that can hold it
+    levels: [sentence]
     aims: Give each property to the entity that can hold it, so the reader never has to move it mid-sentence.
     test: Name the record, route or event that makes each noun-verb pair true.
+    source:
+      - id: draft
+        clause: a heading that gave an action to the thing being acted on
     examples:
       - bad: "A pause is stored when the plan is paused."
         better: "A pause is stored on the customer's row when staff pause that customer."
@@ -64,10 +73,13 @@ rules:
         better: "The worker sends the reminder, and the customer pays late."
 
   - id: real-nouns
-    levels: [word]
     title: Keep a verb out of a noun slot
+    levels: [word]
     aims: Use a verb as a noun only when English already has that noun, because a verb in a noun slot costs the reader a re-parse.
     test: Look for a determiner directly before a bare verb stem.
+    source:
+      - id: draft
+        clause: "a verb used as a noun: a disable"
     examples:
       - bad: "A disable ends billing at the end of the paid month."
         better: "Disabling a customer ends billing at the end of the paid month."
@@ -75,11 +87,13 @@ rules:
         better: "The worker skips the retry while a purchase waits."
 
   - id: native-vocabulary
-    levels: [word]
     title: Use the word the system uses
+    levels: [word]
     aims: Use the name the code and the docs already use, so a reader can check the sentence instead of translating it. A name is not jargon, so this rule outranks everyday-word, and a system's own word beats a friendlier paraphrase.
     test: Check each content word against a field, a route, an event or a glossary entry.
-    source: iso-24495-1
+    source:
+      - id: draft
+        clause: an alias where the system had a name
     examples:
       - bad: "The price change is written to the payment provider."
         better: "The plan move is written to the payment provider."
@@ -87,10 +101,13 @@ rules:
         better: "The billing service stores the API keys."
 
   - id: define-before-use
-    levels: [sentence]
     title: Let a term appear only after the reader has met it
+    levels: [sentence]
     aims: Introduce a term where it first appears, because a reader who meets an unexplained noun gives up or guesses.
     test: Ask whether a reader could reasonably ask what a word means at the point it appears.
+    source:
+      - id: draft
+        clause: a term used before the page defined it
     examples:
       - bad: "The run reads the snapshot before it writes."
         better: "The run reads the snapshot, a copy of the table taken after the last export, before it writes."
@@ -98,11 +115,14 @@ rules:
         better: "The sync removes the end date, so the subscription renews again."
 
   - id: name-the-actor
-    levels: [sentence]
     title: Say who does it
+    levels: [sentence]
     aims: Name the actor, because a passive clause leaves the reader unable to tell whether a person, a service or a timer did the work.
     test: Point at the noun that performs the verb.
-    source: orwell-1946
+    source:
+      - id: orwell-1946
+        clause: rule 4
+        quote: Never use the passive where you can use the active.
     examples:
       - bad: "Requests are retried three times."
         better: "The worker retries a failed request three times."
@@ -110,10 +130,13 @@ rules:
         better: "The billing service clears the end date when staff re-enable the customer."
 
   - id: verb-not-cleft
-    levels: [sentence]
     title: Say what the thing does, not what it is that does it
+    levels: [sentence]
     aims: Keep a plain subject and verb, because a cleft turns a claim into a definition and hides the actor.
     test: Search the draft for "is what" and write the verb instead.
+    source:
+      - id: draft
+        clause: "a pseudo-cleft: the lifecycle is what keeps the customer from being charged"
     examples:
       - bad: "The lease is what stops two runs writing at once."
         better: "The lease stops two runs writing at once."
@@ -121,10 +144,13 @@ rules:
         better: "The record keeps the billing service from charging a customer who has cancelled."
 
   - id: verb-keeps-its-operand
-    levels: [sentence]
     title: Give every verb of change its thing and its place
+    levels: [sentence]
     aims: Answer where, on what and with what, because a verb of change with no operand describes an operation the reader has to guess at.
     test: Ask the verb its question, and check that the sentence answers it.
+    source:
+      - id: draft
+        clause: a removal with no place stated, and a comparison with no second operand
     examples:
       - bad: "The worker removes the stale entry when the row matches."
         better: "The worker removes the stale entry from the cache when the row matches the cache key."
@@ -132,10 +158,13 @@ rules:
         better: "The service clears the end date with one setting on the subscription, or with two writes on a linked schedule."
 
   - id: one-sentence-per-branch
-    levels: [sentence]
     title: Split two cases that operate on different things
+    levels: [sentence]
     aims: Write one sentence per case, because a single sentence over both needs a word that points at whichever applies, and that word has two candidates by construction.
     test: Write the summary sentence for both branches and count the candidates its pronoun has.
+    source:
+      - id: draft
+        clause: one summary sentence over two branches, whose pronoun had two candidates
     examples:
       - bad: "If the job is on the queue or in the batch file, the worker drops it from there."
         better: "If the job is on the queue, the worker removes it from the queue. If the job is in the batch file, the worker rewrites the file without it."
@@ -143,10 +172,13 @@ rules:
         better: "If the end is on the subscription, the worker clears the date with one setting. If the end is on the schedule, the worker writes `end_behavior=release` and then detaches the schedule."
 
   - id: event-order
-    levels: [sentence, section]
     title: Order the clauses the way the events run
+    levels: [sentence, section]
     aims: Let the sentence's order match the order of events, so a reader can use it to predict the diagram or the steps below.
     test: Compare the order of the verbs with the order of the timeline.
+    source:
+      - id: draft
+        clause: a heading whose clauses ran against the order of the diagram below it
     examples:
       - bad: "The count is checked after the export, and the export starts at noon."
         better: "At noon the export starts. Afterwards the worker checks the count."
@@ -154,10 +186,13 @@ rules:
         better: "The worker writes the row, then calls the provider."
 
   - id: abstraction-level
-    levels: [sentence]
     title: Pick the verb that is true of every case covered
+    levels: [sentence]
     aims: Choose a level that neither names one case and misleads about the rest, nor names them all and buries the point.
     test: List the mechanisms the sentence covers and check the verb against the list.
+    source:
+      - id: draft
+        clause: one verb naming one of four writes, and a later draft naming all four
     examples:
       - bad: "The worker handles the change."
         better: "The worker deletes expired rows, then rewrites the index."
@@ -165,11 +200,13 @@ rules:
         better: "The service writes the subscription from the tenant's row."
 
   - id: compression-shares-never-drops
-    levels: [sentence]
     title: Compress by sharing a subject, never by dropping one
+    levels: [sentence]
     aims: Keep the compression free, so every elided word can be restored one way only. Never drop the subject, the verb or the article to save space, because the reader then restores them by guessing.
     test: Restore the elided words. Two possible restorations mean the compression is the defect.
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, do not omit parts of the sentence to make the text shorter
     examples:
       - bad: "Writes the row, then reads back, then verifies."
         better: "The worker writes the row, reads it back and verifies it."
@@ -177,11 +214,14 @@ rules:
         better: "The worker writes the note before it calls the provider, so a timeout still records the request."
 
   - id: compression-keeps-the-cause
-    levels: [sentence]
     title: Cut words that carry nothing, keep the noun that carries the cause
+    levels: [sentence]
     aims: Keep the mechanism that explains why, because a shorter sentence that drops it is a loss disguised as tightening.
     test: Check that the shorter version still says why the thing happens.
-    source: orwell-1946
+    source:
+      - id: orwell-1946
+        clause: rule 3
+        quote: If it is possible to cut a word out, always cut it out.
     examples:
       - bad: "The lease stops two runs colliding."
         better: "The lease holds for 30 seconds, so two runs of one job cannot write at once."
@@ -189,10 +229,15 @@ rules:
         better: "The note records which end the service asked for, so a re-enable clears only that end."
 
   - id: density-beats-brevity
-    levels: [sentence]
     title: Prefer the long precise sentence over the short vague one
+    levels: [sentence]
     aims: Keep the operand, because brevity is not a virtue when it costs the answer to where, what or why.
     test: Check whether the shorter version still answers where, what and why.
+    source:
+      - id: asd-ste100
+        clause: writing rules, do not omit parts of the sentence
+      - id: draft
+        clause: a short sentence that dropped the operand and the consequence
     examples:
       - bad: "The worker clears the end."
         better: "The worker clears the end it asked for and leaves standing an end a person set."
@@ -200,10 +245,13 @@ rules:
         better: "The note records which end the service asked for, so a re-enable clears only that end and a customer who cancelled is not billed again."
 
   - id: referring-word-one-candidate
-    levels: [sentence]
     title: Let a referring word point at one thing on the page
+    levels: [sentence]
     aims: Keep this, that, one, later, its own and the same pointing at exactly one noun or moment, because two candidates make the reader stop.
     test: Underline each candidate. Two or none means rewrite, and repeating a name is cheaper than a reader's second pass.
+    source:
+      - id: draft
+        clause: later, with no moment on the page to point at
     examples:
       - bad: "The worker writes the note and reads it back to check it."
         better: "The worker writes the note, then reads the note back to check the amount."
@@ -211,10 +259,13 @@ rules:
         better: "Re-enabling clears the end date on the next read of the tenant's row."
 
   - id: container-words
-    levels: [word, sentence]
     title: Replace a word that stands for a set with the things in the set
+    levels: [word, sentence]
     aims: Spell out the members, because change, event, action, update and process each hide a list the reader cannot see.
     test: Try to write the list of members. If you cannot, the word is hiding something.
+    source:
+      - id: draft
+        clause: any later change, standing for four events at once
     examples:
       - bad: "The service applies the change."
         better: "The service stops billing, writes the new rate, and leaves the seat count alone."
@@ -222,11 +273,14 @@ rules:
         better: "Each read of the tenant's row, after a plan move or a pause, compares the note with the provider."
 
   - id: assert-dont-ask
-    levels: [section]
     title: Make a heading state the scope it covers
+    levels: [section]
     aims: Assert the scope, because a heading exists to let a reader predict what comes next, and a question in a heading promises an answer the section does not give.
     test: Look for a question mark in a heading.
-    source: iso-24495-1
+    source:
+      - id: iso-24495-1
+        clause: 5.2.4
+        quote: Use headings to help readers predict what comes next.
     examples:
       - bad: "What happens when a plan moves?"
         better: "What a plan move writes to the provider"
@@ -234,11 +288,13 @@ rules:
         better: "A pause ends billing at the end of the paid month"
 
   - id: short-paragraphs
-    levels: [paragraph]
     title: Give each paragraph one idea
+    levels: [paragraph]
     aims: Keep a paragraph to one idea in two or three sentences, and never more than six, so a reader who stops anywhere still has something whole.
     test: Name the paragraph's single idea, then count the sentences. More than six is a second topic wearing one paragraph.
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, one topic per paragraph and six sentences at most
     examples:
       - bad: |
           Staff can stop billing by pausing a customer, and because billing is monthly and paid in advance a pause means ending at the close of the paid month, while re-enabling reverses that, and both directions are one instruction to the provider, except that a person can also cancel in the provider's own dashboard and the service never hears about it, which is why a note is written before the call.
@@ -254,11 +310,16 @@ rules:
           A plan move queues a price in a separate object linked to the subscription. While that object exists, the provider keeps the end there instead, and clearing it takes two writes.
 
   - id: placement
-    levels: [document]
     title: Keep a detail at the level whose reader needs it
+    levels: [document]
     aims: Put a detail where the reader who would act differently without it is reading, and leave the level above with the shape only.
     test: Name the decision the detail changes. With none, move it down a level.
-    source: plainlanguage-gov
+    source:
+      - id: iso-24495-1
+        clause: 5.1.6
+        quote: Select content that readers need.
+      - id: plainlanguage-gov
+        clause: content written for its specific audience
     examples:
       - bad: "A plan move re-prices on the 1st: the write sets the next phase to the new price and count with no proration."
         better: "A plan move re-prices on the 1st. The section below gives the write and its parameters."
@@ -266,10 +327,13 @@ rules:
         better: "The monitor fires once per tenant on the first failure. The lease case and the noise it makes are in the section below."
 
   - id: mark-a-named-thing
-    levels: [word]
     title: Mark a named thing so the reader sees a name
+    levels: [word]
     aims: Use a code span, or a capital where code cannot render, because an unmarked name reads as an ordinary word.
     test: Check that the mark survives a paste into a terminal, a commit message and a diff.
+    source:
+      - id: draft
+        clause: an unmarked name read as an ordinary word
     examples:
       - bad: "The worker sets cancel at period end to false."
         better: "The worker sets `cancel_at_period_end` to `false`."
@@ -277,11 +341,13 @@ rules:
         better: "An `end record` keeps the customer from being charged."
 
   - id: one-action-per-sentence
-    levels: [sentence]
     title: One action per sentence
+    levels: [sentence]
     aims: Put one thing done per sentence, because two actions in one sentence leave the reader unable to tell which one a condition or a consequence applies to.
     test: Count the finite verbs that change something. Two means two sentences.
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, one instruction per sentence
     examples:
       - bad: "The worker writes the row and calls the provider unless the lease is held."
         better: "The worker writes the row. It calls the provider unless the lease is held."
@@ -291,11 +357,13 @@ rules:
         why: "Two effects stated as one leave the reader unsure whether they share a cause, a condition or a timing."
 
   - id: sentence-length-budget
-    levels: [sentence]
     title: Keep a sentence under 25 words
+    levels: [sentence]
     aims: "Use length as a tripwire, because a sentence past 25 words has usually become two and the reader has to find the seam."
     test: Count the words, then count the claims. Past 25 words, look for the seam.
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, 20 words in a procedure and 25 in description
     examples:
       - bad: "When the service asks the provider to stop renewing a customer's subscription it writes that subscription's id and the reason on the customer's row before it calls the provider so that a call which times out still records what the service asked for."
         better: "The service writes the subscription's id and the reason on the customer's row before it asks the provider to end anything. A call that times out then still records what the service asked for."
@@ -305,11 +373,14 @@ rules:
         why: "The second version also removes a referring word that had two candidates."
 
   - id: everyday-word
-    levels: [word]
     title: Prefer the everyday word
+    levels: [word]
     aims: Use the short common word where one exists, because a longer synonym buys nothing and costs the reader. A system's own name is not jargon, so native-vocabulary outranks this rule.
     test: Try to replace each word with a shorter one that means the same.
-    source: orwell-1946
+    source:
+      - id: orwell-1946
+        clause: rules 2 and 5
+        quote: Never use a long word where a short one will do.
     examples:
       - bad: "The worker utilises the cache to initiate the export."
         better: "The worker uses the cache to start the export."
@@ -317,11 +388,14 @@ rules:
         better: "The service then ends the subscription."
 
   - id: no-stock-figures
-    levels: [word, sentence]
     title: Keep a figure of speech out of a description of behaviour
+    levels: [word, sentence]
     aims: "Say what the thing does, because a figure the reader has met before carries no information and covers the mechanism it stands for."
     test: "Ask what the figure stands in for, and whether the literal verb says it better."
-    source: orwell-1946
+    source:
+      - id: orwell-1946
+        clause: rule 1
+        quote: Never use a metaphor, simile, or other figure of speech which you are used to seeing in print.
     examples:
       - bad: "The monitor surfaces the failure to the team."
         better: "The monitor sends an alert to the team."
@@ -329,11 +403,13 @@ rules:
         better: "The lease stops the second run until the first one finishes."
 
   - id: lists-for-parallel-items
-    levels: [sentence, paragraph]
     title: Turn three parallel things into a list
+    levels: [sentence, paragraph]
     aims: Use a list when a sentence carries three or more items of one kind, because a reader can then count them instead of parsing them.
     test: "Count the items joined by commas or 'and'. Three or more become a list."
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, use vertical lists for complex text
     examples:
       - bad: "A pause ends billing, writes the end reason, clears the pending mark and notifies the customer."
         better: |
@@ -353,10 +429,12 @@ rules:
 
   - id: one-word-one-job
     title: Give a word one part of speech and one meaning
+    levels: [word]
     aims: Keep a word to a single job in a text, because a reader who meets a second job has to work out which one applies.
     test: Check whether a key word appears as two parts of speech, or with two meanings.
-    levels: [word]
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, one word, one part of speech, one meaning
     examples:
       - bad: "Cache the cache before the read."
         better: "Fill the cache before the read."
@@ -365,10 +443,12 @@ rules:
 
   - id: present-tense
     title: Write what happens now
+    levels: [sentence]
     aims: Describe behaviour in the present tense, because a description is true while the code runs, not at some future moment.
     test: Look for will, would and is going to, then move the verb to the present.
-    levels: [sentence]
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, use only the simple tenses
     examples:
       - bad: "The worker will write the row, then it will call the provider."
         better: "The worker writes the row, then it calls the provider."
@@ -377,10 +457,13 @@ rules:
 
   - id: consistent-terms
     title: Call a thing by one name throughout
+    levels: [document]
     aims: Keep one name per thing across a text, because a second name for the same thing reads as a second thing.
     test: List the names each thing is given, and keep one.
-    levels: [document]
-    source: iso-24495-1
+    source:
+      - id: iso-24495-1
+        clause: 5.3.8
+        quote: Ensure that the document is cohesive.
     examples:
       - bad: "The worker writes the note. The annotation is then read by the checker."
         better: "The worker writes the note. The checker then reads the note."
@@ -389,10 +472,12 @@ rules:
 
   - id: parallel-form-in-lists
     title: Give every list item the same grammatical shape
+    levels: [paragraph]
     aims: Keep list items in one form, because a reader scans a list by shape and a change of shape reads as a change of kind.
     test: Read the first word of each item. A mix of verbs and things means rewrite.
-    levels: [paragraph]
-    source: asd-ste100
+    source:
+      - id: asd-ste100
+        clause: writing rules, use vertical lists for complex text
     examples:
       - bad: |
           - reads the row
@@ -417,10 +502,15 @@ rules:
 
   - id: main-point-first
     title: Put the point at the start
+    levels: [sentence, section]
     aims: Lead with the claim, because a reader who stops after one line should still have the answer.
     test: Read the first six words. A condition or a disclaimer means the claim has been pushed back.
-    levels: [sentence, section]
-    source: iso-24495-1
+    source:
+      - id: draft
+        clause: a claim that arrived after its condition
+      - id: iso-24495-1
+        clause: 5.1.3
+        quote: Identify the readers purpose.
     examples:
       - bad: "After three retries, and once the lease expires, the worker gives up."
         better: "The worker gives up after three retries, or when the lease expires."
@@ -429,10 +519,13 @@ rules:
 
   - id: keep-detail-separate
     title: Keep supplementary detail out of the main text
+    levels: [section]
     aims: Keep parameters, field lists and edge cases beside a passage rather than inside it, so the main text reads without interruption.
     test: Check whether removing the detail leaves a sentence that still stands on its own.
-    levels: [section]
-    source: iso-24495-1
+    source:
+      - id: iso-24495-1
+        clause: 5.2.5
+        quote: Keep supplementary information separate.
     examples:
       - bad: "A pause ends billing at the close of the paid month, using the end reason field, whose values are disabled, deleted or no seats, and the subscription then ends."
         better: |
